@@ -773,7 +773,7 @@ function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.
   <h3>Days you can train each week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">2–3 days: full-body · 4 days: upper/lower · 5–6 days: push/pull/legs</p>
   <h3>Lifting experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months consistent')}</div>
   <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`:''}
-  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>
+  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}
   <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
 
 function vQuest(){
@@ -1204,8 +1204,9 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='applyTraining'){Object.assign(S.hero,TD);S.program=buildProgram(TD.goal,TD.days,TD.exp);S.next=0;S.active=null;$('#rest').hidden=true;save();closeModal();render()}
   if(act==='export'){const j=JSON.stringify(S);$('#io').innerHTML='<textarea readonly aria-label="Backup data"></textarea><p class="small mute" id="ioMsg"></p>';const ta=$('#io textarea');ta.value=j;
     navigator.clipboard?.writeText(j).then(()=>$('#ioMsg').textContent='Copied. Paste it into a note to keep it safe.').catch(()=>{ta.select();$('#ioMsg').textContent='Select all and copy this text.'})}
+  if(act==='restoreHero'){modal(`<div class="mh"><h2>Restore your hero</h2><button class="ghost" data-act="close">Close</button></div><p class="small mute" style="margin:6px 0 10px">In your other copy of Ironbound, open Settings and tap <b>Copy backup</b>. Then paste it here.</p><div id="io"><textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p></div>`);return}
   if(act==='showImport'){$('#io').innerHTML='<textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p>'}
-  if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;S=o;migrate();save();closeModal();render()}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
+  if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;S=o;delete S.uid;migrate();creator=null;save();closeModal();render();toast(`Welcome back, <b>${esc(S.hero.name)}</b>.`)}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
   if(act==='reset'){if(b.dataset.sure){guildLeave();const keepT={theme:S.theme,mode:S.mode};S=null;try{localStorage.removeItem(KEY)}catch(e){}if(dbDoc)writing=writing.then(()=>dbDoc.set({json:'',saved:Date.now()})).catch(()=>{});closeModal();creator=null;S=null;startCreator('new',true);render()}else{b.dataset.sure=1;b.textContent='Tap again: erase everything'}}
 });
 addEventListener('hashchange',route);
