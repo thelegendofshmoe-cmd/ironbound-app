@@ -275,14 +275,14 @@ chairdip:{n:'Chair Dip',t:'push',bw:1,inc:0,home:1},packcurl:{n:'Backpack Curl',
 slbridge:{n:'Single-Leg Glute Bridge',t:'legs',bw:1,inc:0,home:1},wallsit:{n:'Wall Sit (seconds)',t:'legs',bw:1,inc:0,home:1},bwlunge:{n:'Reverse Lunge',t:'legs',bw:1,inc:0,home:1},
 splitsq:{n:'Split Squat',t:'legs',bw:1,inc:0,home:1},calfbw:{n:'Single-Leg Calf Raise',t:'legs',bw:1,inc:0,home:1},squatjump:{n:'Squat Jump',t:'cond',bw:1,inc:0,home:1},
 legraise:{n:'Lying Leg Raise',t:'core',bw:1,inc:0,home:1},crunchex:{n:'Crunch',t:'core',bw:1,inc:0,home:1},hplank:{n:'Plank (seconds)',t:'core',bw:1,inc:0,home:1},hlr:{n:'Hanging Leg Raise',t:'core',bw:1,inc:0},cc:{n:'Cable Crunch',t:'core',inc:5}};
-const DAYS={'Full Body A':['squat','bench','row','lat','plank'],'Full Body B':['dead','ohp','pd','incdb','curl','hlr'],
-'Upper A':['bench','row','ohp','pd','curl','tpd'],'Lower A':['squat','rdl','lp','lc','calf'],'Upper B':['incdb','crow','dbsp','pull','lat','face'],
-'Lower B':['dead','bss','le','hip','hlr'],Push:['bench','ohp','incdb','lat','tpd'],Pull:['row','pd','crow','face','curl'],Legs:['squat','rdl','lp','lc','calf']};
+const DAYS={'Full Body A':['squat','bench','row','lat','plank'],'Full Body B':['dead','ohp','pd','incdb','curl','hlr'],'Full Body C':['goblet','dbb','dbrow','hip','face','cc'],
+'Upper A':['bench','row','ohp','pd','curl','tpd'],'Lower A':['squat','rdl','lp','lc','calf','cc'],'Upper B':['incdb','crow','dbsp','pull','lat','face'],
+'Lower B':['dead','bss','le','hip','hlr'],Push:['bench','ohp','incdb','lat','tpd'],Pull:['row','pd','crow','face','curl'],Legs:['front','hip','bss','lc','calf','hlr']};
 const HOMEMAP={squat:['bwsquat'],front:['bwsquat'],goblet:['bwsquat','splitsq'],lp:['bwsquat','splitsq'],dead:['glutebr','superman'],rdl:['glutebr','slbridge'],hip:['slbridge','glutebr'],
 bss:['splitsq','bwlunge'],lunge:['bwlunge','splitsq'],lc:['slbridge','glutebr'],le:['wallsit'],calf:['calfbw'],bench:['pushup'],dbb:['pushup'],incdb:['pushup','pike'],fly:['pushup'],
 ohp:['pike'],dbsp:['pike'],row:['doorrow','superman'],dbrow:['doorrow','superman'],crow:['doorrow','superman'],pd:['doorrow','superman'],pull:['doorrow','superman'],
 face:['ytw'],lat:['ytw'],tpd:['chairdip'],dips:['chairdip'],curl:['packcurl'],ham:['packcurl'],kb:['squatjump'],farmer:['superman'],plank:['hplank'],hlr:['legraise'],cc:['crunchex']};
-const QN={'Full Body A':'Trial of the Whole Warrior','Full Body B':'The Ironwood Gauntlet','Upper A':'Siege of the High Keep','Lower A':'Descent to the Deep Roots',
+const QN={'Full Body A':'Trial of the Whole Warrior','Full Body C':'The Proving Grounds','Full Body B':'The Ironwood Gauntlet','Upper A':'Siege of the High Keep','Lower A':'Descent to the Deep Roots',
 'Upper B':'Storming the Battlements',"Lower B":"The Titan's Stair",Push:'Hold the Shieldwall',Pull:'Chains of the Kraken',Legs:'March of the Mountain'};
 const GOALS={strength:{n:'Raw strength',d:'Heavy compound lifts, low reps, long rests.',big:[5,3,5],acc:[3,6,8],rest:[180,90]},
 muscle:{n:'Build muscle',d:'Moderate weight, more volume. Look strong, be strong.',big:[4,6,10],acc:[3,10,12],rest:[150,90]},
@@ -568,7 +568,7 @@ try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
 function migrate(){if(!S||!S.hero)return;const h=S.hero;
   if(!h.goal)h.goal={warrior:'strength',paladin:'muscle',ranger:'lean'}[h.cls]||'muscle';
   if(!h.look)h.look={race:'human',skin:1,hair:1,hc:1,beard:h.cls==='warrior'?3:0,eye:0};
-  if(!S.program?.length)S.program=buildProgram(h.goal,h.days,h.exp);S.next=S.next||0;S.xp=S.xp||0;S.logs=S.logs||[];S.inv=S.inv||[];S.gear=S.gear||{};S.chests=S.chests||[];S.weekChest=S.weekChest||{};S.gold=S.gold||0;S.bounty=S.bounty||{};S.shop=S.shop||{};S.side=S.side||[];S.tavern=S.tavern||{};S.treats=S.treats||0;S.feasts=S.feasts||0;S.petData=S.petData||{};S.boss=S.boss||{};S.reroll=S.reroll||{};S.recovery=!!S.recovery;if(!Array.isArray(S.avoid))S.avoid=S.recovery?['hip']:[];S.weights=S.weights||[];S.ach=S.ach||{};
+  if(!S.program?.length)S.program=buildProgram(h.goal,h.days,h.exp),S.planV=2;S.next=S.next||0;S.xp=S.xp||0;S.logs=S.logs||[];S.inv=S.inv||[];S.gear=S.gear||{};S.chests=S.chests||[];S.weekChest=S.weekChest||{};S.gold=S.gold||0;S.bounty=S.bounty||{};S.shop=S.shop||{};S.side=S.side||[];S.tavern=S.tavern||{};S.treats=S.treats||0;S.feasts=S.feasts||0;S.petData=S.petData||{};S.boss=S.boss||{};S.reroll=S.reroll||{};S.recovery=!!S.recovery;if(!Array.isArray(S.avoid))S.avoid=S.recovery?['hip']:[];S.weights=S.weights||[];S.ach=S.ach||{};
   if(!h.model)h.model=DEFM[h.cls]||'Knight';S.pets=S.pets||{};if(h.cls==='ranger'&&!S.pets.wolf){S.pets.wolf=today();if(S.pet===undefined)S.pet='wolf'}
   if(!S.kit){S.kit=1;giveKit(h.cls,true);for(let i=0;i<Math.min(S.logs.length,5);i++)S.chests.push('wood')}}
 migrate();
@@ -632,12 +632,25 @@ addEventListener('ib-update',e=>{const v=esc(String(e.detail?.version||'')),n=es
 
 function streak(){const c=weekProg(),g=S.hero.days;const d=parseD(weekKey(today()));if((c[ymd(d)]||0)<g)d.setDate(d.getDate()-7);let n=0;while((c[ymd(d)]||0)>=g){n++;d.setDate(d.getDate()-7)}return n}
 function lastFor(id){for(let i=S.logs.length-1;i>=0;i--){const e=S.logs[i].ex.find(x=>x.id===id);if(e&&e.sets.length)return e}return null}
-function sugg(id,lo,hi){const last=lastFor(id);if(!last)return{w:'',last:null};const top=Math.max(...last.sets.map(s=>s.w));
-  const all=last.sets.every(s=>s.r>=hi);return{w:all&&EX[id].inc?top+incU(id):top,up:all&&EX[id].inc>0,last}}
+function sugg(id,lo,hi){const L=sessionsFor(id,2),last=L[0];if(!last)return{w:'',last:null};const topOf=e=>Math.max(...e.sets.map(s=>s.w)),top=topOf(last),inc=EX[id].inc>0;
+  const missed=e=>e.sets.some(s=>s.r<lo);
+  if(inc&&top>0&&L.length===2&&missed(L[0])&&missed(L[1])&&topOf(L[1])>=top)return{w:roundW(top*.9),down:true,last};
+  const all=last.sets.every(s=>s.r>=hi);return{w:all&&inc?top+incU(id):top,up:all&&inc,last}}
 function slot(id,goal,exp){const e=EX[id],g=GOALS[goal]||GOALS.muscle;let [s,lo,hi]=/seconds/.test(e.n)?[3,30,60]:(e.t==='core'||e.t==='cond')?[3,12,20]:e.big?g.big:g.acc;
   if(e.big&&exp==='new')s=Math.max(3,s-1);return{id,s,lo,hi}}
-function buildProgram(goal,days,exp){const p=days<=3?['Full Body A','Full Body B']:days===4?['Upper A','Lower A','Upper B','Lower B']:['Push','Pull','Legs'];
-  return p.map(name=>({name,slots:DAYS[name].concat(goal==='lean'?['kb']:[]).map(id=>slot(id,goal,exp))}))}
+/* Plan v2: each muscle about twice a week. 2 days: full body A/B. 3: full body A/B/C. 4: upper/lower. 5: upper/lower + push/pull/legs. 6: push/pull/legs twice. */
+function buildProgram(goal,days,exp){const p=days<=2?['Full Body A','Full Body B']:days===3?['Full Body A','Full Body B','Full Body C']:days===4?['Upper A','Lower A','Upper B','Lower B']:days===5?['Upper A','Lower A','Push','Pull','Legs']:['Push','Pull','Legs'];
+  return p.map((name,i)=>({name,slots:DAYS[name].concat(goal==='lean'?[i%2?'farmer':'kb']:[]).map(id=>slot(id,goal,exp))}))}
+/* ---------- training engine: progression, stalls, campaigns (5 build weeks + 1 easy week), comebacks ---------- */
+const BLOCK=6;
+const roundW=w=>{const st=U()==='kg'?2.5:5;return Math.max(0,Math.round(w/st)*st)};
+function sessionsFor(id,n){const out=[];for(let i=S.logs.length-1;i>=0&&out.length<n;i--){const e=S.logs[i].ex.find(x=>x.id===id);if(e&&e.sets.length)out.push(e)}return out}
+function blockWeek(){if(!S.block)S.block=weekKey(today());const n=Math.round((parseD(weekKey(today()))-parseD(S.block))/(7*864e5));return((n%BLOCK)+BLOCK)%BLOCK+1}
+function isDeload(){return blockWeek()===BLOCK&&!S.skipDeload?.[weekKey(today())]&&!S.recovery&&S.logs.length>=6}
+function isComeback(){const l=S.logs[S.logs.length-1];return!!l&&(parseD(today())-parseD(l.date))/864e5>=14}
+function rirTxt(id){const x=EX[id];if(x.bw||!x.inc)return'Stop when your form starts to slip.';return S.hero.exp==='new'||S.active?.mode?'Stop each set with 2\u20133 reps left in the tank.':'Stop each set with 1\u20132 reps left in the tank.'}
+function warmTxt(id,w){if(!EX[id].big||!(w>0))return'';const bar=U()==='kg'?20:45;if(w<=bar+10)return`Warm-up: 1\u20132 easy sets of 8 with the empty bar first.`;
+  const out=[`${bar}\u00d710`];[[.5,5],[.7,3],[.85,1]].forEach(([p,r])=>{const x=roundW(w*p);if(x>bar&&!out.some(o=>o.startsWith(x+'\u00d7')))out.push(`${x}\u00d7${r}`)});return`Warm-up (don\u2019t log these): ${out.join(' \u00b7 ')} ${U()}`}
 
 /* ---------- guild: shared hero cards at guild/<id>, everything from other players validated ---------- */
 let G_state='wait',G_col=null,G_me=null,G_list=null,G_meta=null,G_isOwner=false,G_err='',G_ro=false,G_last='',G_pic='',G_t=null,G_w=Promise.resolve();
@@ -780,12 +793,13 @@ function vQuest(){
   if(S.active)return vSession();
   const di=S.next%S.program.length,d0=S.program[di],home=S.where==='home',d=home?homeDay(d0):d0;const wc=weekProg()[weekKey(today())]||0;
   const order=qOrder(),sec={side:vSide(),boss:vBossCard(),main:vMain(),walk:vWalk()};return order.map((k,i)=>sec[k].replace('<!--MV-->',moveBtns(k,i,order.length))).join('')+vFoot()
-  function vMain(){return `<div class="qsec">${S.recovery?`<section class="card"><p class="kick">Recovery mode is on</p><p style="margin:6px 0 0">Your weekly goal counts <b>active days</b>: any side quest, PT session or rest you log. The gym quest below is waiting whenever you're cleared to lift.</p></section>`:''}<section class="card qcard"><div class="row" style="justify-content:space-between;align-items:start"><p class="kick">Next quest · ${esc(d.name)} · ${GOALS[S.hero.goal].n} · this week ${wc}/${S.hero.days}${S.recovery?' active days':''}</p><!--MV--></div><h1>${QN[d.name]||esc(d.name)}</h1>
+  function vMain(){return `<div class="qsec">${S.recovery?`<section class="card"><p class="kick">Recovery mode is on</p><p style="margin:6px 0 0">Your weekly goal counts <b>active days</b>: any side quest, PT session or rest you log. The gym quest below is waiting whenever you're cleared to lift.</p></section>`:''}<section class="card qcard"><div class="row" style="justify-content:space-between;align-items:start"><p class="kick">Next quest · ${esc(d.name)} · ${GOALS[S.hero.goal].n} · this week ${wc}/${S.hero.days}${S.recovery?' active days':` · campaign week ${blockWeek()} of ${BLOCK}`}</p><!--MV--></div><h1>${QN[d.name]||esc(d.name)}</h1>
+  ${isDeload()?'<p class="small" style="margin:4px 0 0"><b>Rest at the Inn week:</b> lighter on purpose so you recover and come back stronger. <button class="lnkbtn" data-act="skipdeload">Skip it this time</button></p>':isComeback()&&!S.recovery?'<p class="small" style="margin:4px 0 0"><b>Welcome back:</b> your first quest starts 10% lighter.</p>':''}
   <div class="seg" style="margin:10px 0 4px"><button class="${home?'':'on'}" data-act="where" data-v="gym">Gym</button><button class="${home?'on':''}" data-act="where" data-v="home">Home \u00b7 no equipment</button></div>${home?'<p class="small mute" style="margin:6px 0 0">Same quest, bodyweight versions. Same XP, loot and boss damage.</p>':''}
   <ul class="qlist">${d.slots.map(s=>{const g=sugg(s.id,s.lo,s.hi);return `<li><span>${esc(EX[s.id].n)} <button class="info" data-act="guide" data-id="${s.id}" aria-label="How to do ${esc(EX[s.id].n)}">i</button>${avoidHit(EXA[s.id]).length?` <span class="tg warn">uses ${avoidHit(EXA[s.id]).map(a=>AREAS[a].toLowerCase()).join(', ')}</span>`:''}${g.up?' <span class="pr">↑ heavier</span>':''}</span><span>${s.s} × ${s.lo}–${s.hi}${g.w!==''&&EX[s.id].inc?` @ ${g.w} ${U()}`:''}</span></li>`}).join('')}</ul>
   <div class="row"><button class="btn gold" data-act="start" data-d="${di}" data-home="${home?1:''}">Accept quest</button>
   <select id="pickDay" aria-label="Choose a different quest">${S.program.map((p,i)=>`<option value="${i}" ${i===di?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></section></div>`}
-  function vFoot(){return `<p class="small mute">Rewards: every quest drops a chest (an iron one if you set a PR). Level-ups, your weekly goal and feats drop better chests. Weights carry over from last time; hit the top of the rep range on every set and the guild adds ${U()==='kg'?'2.5 kg':'5 lb'} next time. Warm up first, and stop any lift that causes pain.</p>
+  function vFoot(){return `<p class="small mute">Rewards: every quest drops a chest (an iron one if you set a PR). Level-ups, your weekly goal and feats drop better chests. Weights carry over from last time; hit the top of the rep range on every set and the guild adds ${U()==='kg'?'2.5 kg':'5 lb'} next time. Fall below it twice and it drops 10% so you can build back up. Warm up first, and stop any lift that causes pain.</p>
   <details class="card lib-d"><summary><b>Exercise library</b> <span class="small mute">\u00b7 every move with a demo and form cues</span></summary>
   ${[['Legs','legs'],['Push','push'],['Pull','pull'],['Core & conditioning','core','cond']].map(([n,...ts])=>`<h3>${n}</h3><div class="lib">${Object.keys(EX).filter(k=>ts.includes(EX[k].t)&&GUIDE[k]&&!GUIDE[k].noAnim&&k!=='hplank').map(k=>`<button data-act="guide" data-id="${k}"><svg viewBox="${vbOf(k)}" data-still="${k}" aria-hidden="true"></svg>${esc(EX[k].n)}</button>`).join('')}</div>`).join('')}</details>`}}
 function vForge(sp,g){return `<section class="card"><h2>Blacksmith</h2><p class="small mute" style="margin-top:4px">Melt 3 spare items of one rarity into a random item of the next rarity. The weakest spares go first.</p>
@@ -801,13 +815,14 @@ function guideModal(id){const x=EX[id],g=GUIDE[id];if(!g){modal(`<div class="mh"
 
 function vSession(){const a=S.active,d=S.program[a.day];
   return `<section class="qhead"><div><p class="kick">Quest in progress · ${esc(d.name)}</p><h1>${QN[d.name]||esc(d.name)}</h1></div><div class="xpnow">+${sessXP()} XP</div></section>
+  ${a.mode==='deload'?'<p class="card small"><b>Rest at the Inn week.</b> Weights are 10% lighter with one fewer set, on purpose. An easy week every 6 lets your body catch up, so you come back stronger. Same XP and loot.</p>':a.mode==='comeback'?'<p class="card small"><b>Welcome back.</b> After two weeks off, weights start 10% lighter. You\u2019ll be back to full strength within a session or two.</p>':''}
   ${a.ex.map((e,i)=>{const x=EX[e.id],alts=Object.keys(EX).filter(k=>EX[k].t===x.t&&k!==e.id&&!!EX[k].home===!!a.home&&!(a.home&&k==='plank'));
-   const hint=e.sug.last?`Last time: ${e.sug.last.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}${e.sug.up?` — <b>top of range hit, +${incU(e.id)} ${U()}</b>`:' — match or beat it'}`:
+   const hint=e.sug.last?`Last time: ${e.sug.last.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}${e.sug.up?` — <b>top of range hit, +${incU(e.id)} ${U()}</b>`:e.sug.down?` — <b>below the range twice. Dropping to ${e.sug.w} ${U()} to build back up; that\u2019s how plateaus break.</b>`:a.mode?'':' — match or beat it'}`:
      x.home?'Bodyweight. Slow, clean reps beat fast ones. Tap i if you need a refresher.':x.bw?'Bodyweight. Add weight in the box only if you use a belt or vest.':'First time: pick a weight you could lift for 2–3 more reps than the target.';
    return `<article class="card ex"><header>
    <div class="hx"><h3>${esc(x.n)} <button class="info" data-act="guide" data-id="${e.id}" aria-label="How to do ${esc(EX[e.id].n)}">i</button></h3><span class="mute small">${e.sets.length} × ${e.lo}–${e.hi}</span>
    <select data-swap="${i}" aria-label="Swap ${esc(x.n)}"><option value="">Swap exercise…</option>${alts.map(k=>`<option value="${k}">${esc(EX[k].n)}</option>`).join('')}</select></div></header>
-   ${avoidHit(EXA[e.id]).length?`<p class="warnline">This one loads your ${avoidHit(EXA[e.id]).map(a=>AREAS[a].toLowerCase()).join(' and ')}. Swap it from the menu above or skip it if it doesn't feel right.</p>`:''}<p class="hint">${hint}</p>
+   ${avoidHit(EXA[e.id]).length?`<p class="warnline">This one loads your ${avoidHit(EXA[e.id]).map(a=>AREAS[a].toLowerCase()).join(' and ')}. Swap it from the menu above or skip it if it doesn't feel right.</p>`:''}<p class="hint">${hint}</p><p class="small mute eff">${rirTxt(e.id)}${warmTxt(e.id,Number(e.sets[0]?.w)||0)?'<br>'+warmTxt(e.id,Number(e.sets[0]?.w)||0):''}</p>
    ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''} ${x.home?'nw':''}"><span class="n">${j+1}</span><label class="wl"><input inputmode="decimal" data-w="${i}-${j}" value="${esc(s.w)}" aria-label="Weight set ${j+1}" placeholder="${x.bw?'0':'—'}"><span>${x.bw?'+':''}${U()}</span></label>
    <label><input inputmode="numeric" data-r="${i}-${j}" value="${esc(s.r)}" aria-label="Reps set ${j+1}" placeholder="${e.lo}–${e.hi}"><span>${/seconds/.test(EX[e.id].n)?'sec':e.id==='farmer'?'steps':'reps'}</span></label>
    <button class="chk" data-act="done" data-k="${i}-${j}" aria-label="Complete set ${j+1}">✓</button></div>`).join('')}
@@ -834,7 +849,16 @@ function vHero(){const L=lvl(S.xp),G=eqGear(),prs=S.logs.reduce((a,l)=>a+(l.prs?
   <div class="stat"><b>${streak()}</b><span>Week streak (goal ${S.hero.days}/wk)</span></div><div class="stat"><b>${prs}</b><span>Personal records</span></div></section>
   <section><h2>Feats</h2><p class="small mute">${Object.keys(S.ach).length} of ${ACH.length} earned. Each one drops a gilded chest.</p><div class="loot">${ACH.map(([id,n,d,r])=>`<div class="item ${S.ach[id]?'':'locked'}"><div class="gem ${r}">${gem}</div><div><b class="${r}">${n}</b><span>${d}${S.ach[id]?' · '+fmtD(S.ach[id]):''}</span></div></div>`).join('')}</div></section>
   <section><h2>Your plan</h2><p class="small mute">${GOALS[S.hero.goal].n} · ${S.hero.days} days a week. Rotates in order; swap any exercise during a quest and the plan remembers it.</p><div class="prog">${S.program.map(p=>`<div class="card"><h3 style="margin-top:0">${esc(p.name)}</h3><ul>${p.slots.map(s=>`<li>${esc(EX[s.id].n)} <span class="mute">${s.s}×${s.lo}–${s.hi}</span></li>`).join('')}</ul></div>`).join('')}</div>
-  <div class="row" style="margin-top:12px"><button class="ghost" data-act="settings">Change training goal or days</button></div></section>`}
+  <div class="row" style="margin-top:12px"><button class="ghost" data-act="settings">Change training goal or days</button></div>
+  ${S.planV!==2?`<div class="card" style="margin-top:12px;border:1px solid var(--goldd)"><b>New plan available</b><p class="small" style="margin:6px 0 10px">${S.hero.days===5?'Upper, Lower, Push, Pull and Legs: every muscle trained about twice a week instead of once.':S.hero.days===3?'Three different full-body days instead of two.':'More core work and rotating finishers.'} Your exercise swaps reset, and your lift history stays.</p><button class="btn" data-act="planUpgrade">Switch to the new plan</button></div>`:''}
+  <details class="card" style="margin-top:12px"><summary><b>How this plan gets results</b></summary><ul class="small" style="margin:8px 0 0;padding-left:18px">
+  <li><b>Add weight when you earn it.</b> Hit the top of the rep range on every set and the next quest adds ${U()==='kg'?'2.5 kg':'5 lb'}. Small, steady jumps are what build strength and muscle.</li>
+  <li><b>Train close to the limit.</b> Stop each set with 1\u20132 reps left in the tank (2\u20133 while you\u2019re learning). Sets that are too easy don\u2019t move the needle; grinding to failure every set just wears you down.</li>
+  <li><b>Hit each muscle twice a week.</b> That\u2019s what the plan is built around, and it beats once a week for growth.</li>
+  <li><b>Break plateaus on purpose.</b> If you fall below the range two quests in a row, the weight drops 10% and you build back past it.</li>
+  <li><b>Campaigns of 6 weeks.</b> Five building weeks, then one lighter Rest at the Inn week so your joints and nerves catch up.</li>
+  ${S.hero.goal==='lean'?'<li><b>Walking is your cardio.</b> Steps burn steady calories without eating into recovery. Aim for 7,000+ a day, lifting days included.</li>':''}
+  <li><b>Sleep and protein do the rest.</b> Most results come from showing up, eating enough protein, and sleeping 7+ hours.</li></ul></details></section>`}
 
 function vChron(){const b=bests(S.logs),ids=Object.keys(b);if(!S.chartEx||!b[S.chartEx])S.chartEx=['squat','bench','dead'].find(k=>b[k])||ids[0];
   const hist=[...S.logs].reverse();
@@ -1113,14 +1137,16 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='dset'){D[b.dataset.k]=b.dataset.k==='days'?Number(v):v;keep(render)}
   if(act==='createGo'){const name=(D.name||'').trim();if(!name){$('#cErr').textContent='Give your hero a name.';$('#cName').focus();return}
     if(creator==='new'){portraitURL=null;try{localStorage.removeItem('ironbound-portrait')}catch(e){}S={v:2,xp:0,logs:[],weights:[],ach:{},next:0,inv:[],gear:{},chests:['wood'],weekChest:{},kit:1,gold:0,bounty:{},shop:{},side:[],tavern:{},treats:1,feasts:0,petData:{},boss:{},reroll:{},recovery:false,theme:S?.theme,mode:S?.mode,
-      hero:{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look,goal:D.goal,days:D.days,exp:D.exp,units:D.units},pets:{},pet:null};S.program=buildProgram(D.goal,D.days,D.exp);giveKit(D.cls,true);if(D.cls==='ranger'){S.pets.wolf=today();S.pet='wolf'}
+      hero:{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look,goal:D.goal,days:D.days,exp:D.exp,units:D.units},pets:{},pet:null};S.program=buildProgram(D.goal,D.days,D.exp);S.planV=2;S.block=weekKey(today());giveKit(D.cls,true);if(D.cls==='ranger'){S.pets.wolf=today();S.pet='wolf'}
       creator=null;D=null;save();location.hash='#hero';route();
       modal(`<p class="kick">Welcome, ${esc(name)}</p><h2>A gift from the guild</h2><div class="chestwrap">${chestSVG('wood')}</div><p>Every quest you finish drops a chest like this one. Better feats, better chests.</p><button class="btn gold" data-act="nextChest">Open it</button>`)}
     else{const old=S.hero.cls;Object.assign(S.hero,{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look});if(old!==D.cls)giveKit(D.cls,true);if(D.cls==='ranger'&&!S.pets.wolf)S.pets.wolf=today();creator=null;D=null;save();render()}}
   if(act==='cancelCreate'){creator=null;D=null;render()}
   if(act==='editLook'){goTab('hero');startCreator('look')}
   /* quest */
-  if(act==='start'){const di=Number(b.dataset.d),hm=!!b.dataset.home,src=hm?homeDay(S.program[di]):S.program[di];S.active={day:di,home:hm,start:Date.now(),ex:src.slots.map(sl=>{const g=sugg(sl.id,sl.lo,sl.hi);return{id:sl.id,lo:sl.lo,hi:sl.hi,sug:g,sets:Array.from({length:sl.s},()=>({w:g.w,r:'',done:false}))}})};save();render();scrollTo(0,0)}
+  if(act==='start'){const di=Number(b.dataset.d),hm=!!b.dataset.home,src=hm?homeDay(S.program[di]):S.program[di];const mode=hm?null:isDeload()?'deload':isComeback()?'comeback':null;
+    S.active={day:di,home:hm,mode,start:Date.now(),ex:src.slots.map(sl=>{let g=sugg(sl.id,sl.lo,sl.hi),n=sl.s;if(mode&&Number(g.w)>0&&!g.down)g={...g,w:roundW(Number(g.w)*.9),up:false};if(mode==='deload')n=Math.max(2,n-1);
+      return{id:sl.id,lo:sl.lo,hi:sl.hi,sug:g,sets:Array.from({length:n},()=>({w:g.w,r:'',done:false}))}})};save();render();scrollTo(0,0)}
   if(act==='done'){const [i,j]=b.dataset.k.split('-').map(Number),e=S.active.ex[i],s=e.sets[j];
     if(!s.done&&!(Number(s.r)>0)){const inp=document.querySelector(`[data-r="${i}-${j}"]`);inp.focus();inp.placeholder='reps?';return}
     s.done=!s.done;if(s.done&&j+1<e.sets.length&&e.sets[j+1].w===''&&s.w!=='')e.sets[j+1].w=s.w;save();keep(render);
@@ -1139,6 +1165,8 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='ibcheck'){const fromSettings=b.dataset.v==='s';b.disabled=true;b.textContent='Checking…';window.IBNative?.checkUpdate?.().then(st=>{toast(esc(st.last));if(fromSettings&&!$('#modal').hidden)settingsModal();else keep(render)});return}
   if(act==='ibapply'){window.IBNative?.applyUpdate?.();return}
   if(act==='stepoff'){if(b.dataset.sure){S.stepSync=false;save();keep(render);toast('Step sync is off. You can log walks by hand again.')}else{b.dataset.sure=1;b.textContent='Tap again to turn off'}return}
+  if(act==='skipdeload'){S.skipDeload=S.skipDeload||{};S.skipDeload[weekKey(today())]=1;save();keep(render);toast('Easy week skipped. It comes back at the end of your next campaign.');return}
+  if(act==='planUpgrade'){S.program=buildProgram(S.hero.goal,S.hero.days,S.hero.exp);S.planV=2;S.next=0;save();keep(render);toast('<b>New plan ready.</b> Your next quest is '+esc(QN[S.program[0].name]||S.program[0].name)+'.');return}
   if(act==='walkunit'){S.walkUnit=b.dataset.v==='steps'?'steps':'min';save();keep(render);return}
   if(act==='walk'){let n=Number(b.dataset.v||0);if(!n){const raw=Number($('#walkN')?.value||0);n=S.walkUnit==='steps'?Math.round(raw/WALK.spm):Math.round(raw)}
     if(!(n>0)){toast(S.walkUnit==='steps'?'Enter your steps first.':'Enter how many minutes you walked.');return}n=Math.min(n,600);
@@ -1203,7 +1231,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='theme'){S.theme=v;save();keep(render);settingsModal()}
   if(act==='mode'){S.mode=v;save();keep(render);settingsModal()}
   if(act==='tset'){TD[b.dataset.k]=b.dataset.k==='days'?Number(v):v;settingsModal()}
-  if(act==='applyTraining'){Object.assign(S.hero,TD);S.program=buildProgram(TD.goal,TD.days,TD.exp);S.next=0;S.active=null;$('#rest').hidden=true;save();closeModal();render()}
+  if(act==='applyTraining'){Object.assign(S.hero,TD);S.program=buildProgram(TD.goal,TD.days,TD.exp);S.planV=2;S.next=0;S.active=null;$('#rest').hidden=true;save();closeModal();render()}
   if(act==='export'){const j=JSON.stringify(S);$('#io').innerHTML='<textarea readonly aria-label="Backup data"></textarea><p class="small mute" id="ioMsg"></p>';const ta=$('#io textarea');ta.value=j;
     navigator.clipboard?.writeText(j).then(()=>$('#ioMsg').textContent='Copied. Paste it into a note to keep it safe.').catch(()=>{ta.select();$('#ioMsg').textContent='Select all and copy this text.'})}
   if(act==='restoreHero'){modal(`<div class="mh"><h2>Restore your hero</h2><button class="ghost" data-act="close">Close</button></div><p class="small mute" style="margin:6px 0 10px">In your other copy of Ironbound, open Settings and tap <b>Copy backup</b>. Then paste it here.</p><div id="io"><textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p></div>`);return}
