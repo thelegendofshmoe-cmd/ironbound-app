@@ -1,0 +1,116 @@
+/* Ironbound Android bridge: step counting (Health Connect), the back button and the status bar.
+   Loaded only in the Android app. The game itself is the same index.html as the Claude version. */
+(function () {
+  const C = window.Capacitor;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  const plugin = n => (C.Plugins && C.Plugins[n]) || (C.registerPlugin ? C.registerPlugin(n) : null);
+  const Health = plugin('Health'), App = plugin('App'), StatusBar = plugin('StatusBar');
+
+  // Step sources that count: the phone's own step counter, plus fitness trackers and their apps.
+  // Steps typed in by other apps don't count, so the reward can't be farmed with a "fake steps" app.
+  const TRUSTED = /^android$|^com\.android\.healthconnect\.phone|^com\.google\.android\.apps\.fitness|^com\.sec\.android\.app\.shealth|^com\.samsung\.|^com\.fitbit\.|^com\.garmin\.|^com\.huawei\.health|^com\.mi\.health|^com\.xiaomi\.|^com\.oneplus\.health|^com\.ouraring\.|^com\.withings\.|^com\.google\.android\.apps\.wearable|^com\.motorola\./;
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+  async function connect() {
+    if (!Health) throw new Error('no plugin');
+    const a = await Health.isAvailable();
+    if (a && a.available === false) {
+      try { if (Health.installHealthConnect) await Health.installHealthConnect(); } catch (e) {}
+      throw new Error('unavailable');
+    }
+    const r = await Health.requestAuthorization({ read: ['steps'] });
+    const granted = r && (r.readAuthorized || r.granted || r.authorized);
+    if (Array.isArray(granted)) return granted.includes('steps');
+    if (granted === true) return true;
+    // Some versions return nothing useful: check by trying a read.
+    try { await Health.queryAggregated({ dataType: 'steps', startDate: new Date(Date.now() - 36e5).toISOString(), endDate: new Date().toISOString(), bucket: 'hour' }); return true; } catch (e) { return false; }
+  }
+
+  // Steps per day for the last n days. Per day, take the biggest total among trusted sources
+  // (the phone and a watch often record the same walk, so adding them would double count).
+  async function steps(n) {
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (n - 1));
+    const end = new Date();
+    const days = {}, skipped = new Set();
+    let samples = null;
+    try {
+      const r = await Health.readSamples({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), limit: 10000 });
+      samples = (r && r.samples) || [];
+    } catch (e) { samples = null; }
+    if (samples && samples.length) {
+      const per = {};
+      for (const s of samples) {
+        const src = String(s.sourceId || s.sourceName || '');
+        if (!TRUSTED.test(src)) { skipped.add(s.sourceName || src || 'another app'); continue; }
+        const d = ymd(new Date(s.startDate));
+        per[d] = per[d] || {};
+        per[d][src] = (per[d][src] || 0) + (Number(s.value) || 0);
+      }
+      for (const d in per) days[d] = Math.max(...Object.values(per[d]));
+    } else if (samples === null) {
+      // Fall back to Health Connect's own de-duplicated daily totals.
+      const r = await Health.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
+      for (const s of (r && r.samples) || []) days[ymd(new Date(s.startDate))] = Number(s.value) || 0;
+    }
+    return { days, skipped: skipped.size ? [...skipped].slice(0, 2).join(', ') : '' };
+  }
+
+  // ---- Automatic updates ----
+  // update.json (shipped in every bundle) says which version this is and where newer ones are listed.
+  // The listing (version.json on GitHub Pages) looks like {"version":"0.1.3","zip":"bundles/0.1.3.zip","notes":"..."}.
+  // A newer bundle downloads in the background and installs the next time the app is left or closed.
+  const Updater = plugin('CapacitorUpdater');
+  let cfg = null, staged = null, lastCheck = 0;
+  const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  async function checkUpdate() {
+    if (!Updater || staged || Date.now() - lastCheck < 20 * 60e3) return;
+    lastCheck = Date.now();
+    try {
+      if (!cfg) cfg = await (await fetch('update.json', { cache: 'no-store' })).json();
+      if (!cfg.url || !/^https:\/\//.test(cfg.url)) return;
+      const r = await fetch(cfg.url + (cfg.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const v = await r.json();
+      if (!v || !v.version || !v.zip || !newer(v.version, cfg.version || '0')) return;
+      const zip = new URL(v.zip, cfg.url).href;
+      if (!/^https:\/\//.test(zip)) return;
+      const b = await Updater.download({ url: zip, version: String(v.version) });
+      await Updater.next({ id: b.id });
+      staged = b;
+      dispatchEvent(new CustomEvent('ib-update', { detail: { version: String(v.version), notes: String(v.notes || '').slice(0, 140) } }));
+    } catch (e) { /* offline or no update: try again later */ }
+  }
+  if (Updater) {
+    // Tell the updater this version started fine (otherwise it rolls back to the last good one).
+    addEventListener('load', () => setTimeout(() => {
+      if (document.querySelector('#tabs a')) { try { Updater.notifyAppReady(); } catch (e) {} }
+      checkUpdate();
+    }, 1500));
+    if (App) App.addListener('resume', checkUpdate);
+  }
+
+  window.IBNative = {
+    connect, steps,
+    exit() { try { App && App.exitApp(); } catch (e) {} },
+    openHealthSettings() { try { Health && Health.openHealthConnectSettings(); } catch (e) {} },
+    async applyUpdate() { if (staged && Updater) { try { await Updater.set({ id: staged.id }); } catch (e) {} } }
+  };
+
+  // Android back button: walk back through the app's own screens; the app's history guard
+  // shows "Press back again to leave" on the Quest screen before exiting.
+  if (App) App.addListener('backButton', ev => { if (ev && ev.canGoBack) history.back(); else App.exitApp(); });
+
+  // Status bar matches the banner.
+  if (StatusBar) {
+    const paint = () => {
+      try {
+        const c = getComputedStyle(document.documentElement).getPropertyValue('--pine').trim() || '#7a2028';
+        StatusBar.setBackgroundColor({ color: c.length === 4 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c });
+        StatusBar.setStyle({ style: 'DARK' });
+      } catch (e) {}
+    };
+    addEventListener('load', paint);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+  }
+})();

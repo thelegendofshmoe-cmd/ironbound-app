@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="native.js"></script>
+<title>Ironbound Gym Quest</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a guild ledger for a hero who lifts — playful, but logging is fast and serious.
+   IDEA: an RPG character screen + quest board; every workout is a quest, chests drop gear you wear.
+   PICTURE: a paper-doll hero on a lit stage, gear slots either side, chests that creak open.
+   COLOUR and TYPE: banner colour chosen by the player (pine default), bone ground, gold accent, loot rarity hues; Cinzel + Alegreya Sans.
+   LAYOUT: banner with portrait + XP, three tabs (Quest, Hero, Chronicle), settings in a panel, rest timer docked bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#ebe6d8,#0e1511);--card:light-dark(#fbf8f0,#17201b);--ink:light-dark(#1b231e,#ece4cf);--mute:light-dark(#5d645c,#a0a99f);--line:light-dark(#d6cfbd,#2c3a31);--pine:#1f4a3a;--pine2:#163729;--gold:#e0b14a;--goldd:light-dark(#9a6f12,#e0b14a);--red:light-dark(#a3302b,#ef6b5f);--common:light-dark(#6f6f6f,#a7a7a7);--uncommon:light-dark(#23852a,#4ccf4a);--rare:light-dark(#1d62c4,#4f97ff);--epic:light-dark(#7d34bd,#b678f0);--legendary:light-dark(#c2600c,#ff9a3c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}:root.mlight{color-scheme:light}:root.mdark{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px)}h2{font-size:24px}h3{font-size:18px;margin-top:22px;margin-bottom:8px}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(4vw,14px)}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:700}button:disabled{opacity:.45;cursor:default}
+.btn{background:var(--pine);color:#f4ecd6}.btn.gold{background:var(--gold);color:#241a05}.ghost{background:transparent;border:1.5px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.mute{color:var(--mute)}.small{font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pine);color:#f4ecd6;padding:calc(16px + env(safe-area-inset-top)) 0 0}
+.hero{display:flex;gap:14px;align-items:center}
+.portrait{width:76px;height:76px;flex:none;border-radius:50%;border:3px solid var(--gold);overflow:hidden;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--pine) 55%,#fff 30%),var(--pine2))}
+.portrait svg{width:100%;height:100%;display:block}
+.hero .nm{font-family:Cinzel,serif;font-weight:800;font-size:24px;line-height:1.1}
+.hero .sub{opacity:.88;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.pill{min-height:30px;padding:0 10px 0 4px;border-radius:99px;background:var(--gold);color:#241a05;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.pill svg{width:26px;height:24px}
+.stage.town .ph,.stage.town .h3d{height:clamp(240px,42vh,360px)}.stage.town{margin-top:0}
+.stage .plate svg,.stage .bubble svg{width:16px;height:16px;display:inline-block;vertical-align:-3px}.xn{background:none;border:0;padding:0;min-height:0;text-decoration:underline;font-weight:700;color:inherit;font-size:inherit}
+.info{display:inline-grid;place-items:center;width:24px;height:24px;min-height:24px;padding:0;border-radius:50%;border:1.5px solid var(--goldd);color:var(--goldd);background:transparent;font:italic 800 14px Georgia,serif;vertical-align:2px;margin-left:4px}
+.info::before{content:'';position:absolute;width:44px;height:44px}.info{position:relative}
+.mv{display:inline-flex;gap:4px;vertical-align:middle}.mv button{min-height:30px;width:34px;padding:0;font-size:12px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.sq.ok b{text-decoration:none}.sq.ok b>.info{opacity:.6}.sqxi{display:inline-flex;align-items:center;gap:2px}
+.qsec>*+*{margin-top:18px}.lib-d summary{cursor:pointer;min-height:36px;list-style:none}.lib-d[open] summary{margin-bottom:8px}
+.bubble{position:absolute;z-index:3;top:12px;left:50%;transform:translateX(-50%);max-width:82%;background:#fffbea;color:#2a2116;border-radius:14px;padding:8px 14px;font-size:15px;font-weight:500;box-shadow:0 4px 14px #0004;animation:pop .3s ease;text-align:center}
+.bubble::after{content:'';position:absolute;bottom:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fffbea}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}.seg button{background:transparent;min-height:44px}.seg.seg3{grid-template-columns:1fr 1fr 1fr}.seg button.on{background:var(--pine);color:#f4ecd6}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;max-width:min(92vw,520px);box-shadow:0 8px 24px #0005;font-size:15px;animation:pop .25s ease}
+.sq{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}.sq b{display:block}.sq.ok b{text-decoration:line-through;opacity:.6}.tick{color:var(--uncommon);font-weight:800;white-space:nowrap}
+.more summary{cursor:pointer;font-weight:700;margin-top:8px;min-height:36px}.sqx{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sqx .chipb{min-height:38px;font-size:14px;font-weight:500}
+.hp{position:relative;height:22px;border-radius:99px;background:color-mix(in srgb,var(--red) 18%,var(--line));overflow:hidden;margin-top:10px}.hp i{display:block;height:100%;background:linear-gradient(90deg,#8f1f1a,var(--red));transition:width .8s}
+.hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--ink)}.hp.mood{background:var(--line)}.hp.mood i{background:linear-gradient(90deg,#c48d22,var(--gold))}
+.boss{border-top:6px solid var(--red)}.side{border-top:6px solid var(--rare)}.flav{font-style:italic;color:var(--mute);margin:0 0 6px}.ab{display:block;font-size:14px;font-weight:700;color:var(--uncommon)}.abl{margin:8px 0 0;padding-left:18px}.sl .ab{font-size:13px}.petcare{margin:10px 0}
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;z-index:3;pointer-events:none;animation:spark 1.2s ease-out forwards}@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.heart{position:absolute;z-index:3;color:#ff6b8a;font-style:normal;font-size:26px;pointer-events:none;animation:heart 1.8s ease-out forwards;opacity:0}@keyframes heart{10%{opacity:1}to{transform:translateY(-120px) scale(1.4);opacity:0}}.goldp{display:inline-flex;align-items:center;gap:4px;color:#f6d77a;font-weight:800;text-decoration:none}.coin{width:16px;height:16px;vertical-align:-3px}
+.townhero{border-radius:18px;overflow:hidden;background:var(--pine);color:#f4ecd6;position:relative}.townhero svg.sky{display:block;width:100%;height:150px}
+.townhero .tx{padding:4px 18px 16px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}.townhero b{font-family:Cinzel,serif;font-size:30px;color:#f6d77a}
+.bt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}.bt .bar{grid-column:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bt .bar i{display:block;height:100%;background:var(--goldd)}
+.sl{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.sl .ic{width:52px;height:52px;border:2px solid var(--line);border-radius:10px;padding:4px;background:var(--bg)}.sl .ic svg{width:100%;height:100%}
+.sl b{display:block;line-height:1.2}.tg{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 6px;margin-top:2px}.tg.up{background:var(--uncommon);color:#fff}.tg.dup{background:var(--line)}.tg.warn{background:color-mix(in srgb,var(--red) 20%,transparent);color:var(--red)}.warnline{font-size:14px;color:var(--red);margin:6px 0 0}.tg.worse{background:var(--line)}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}.shop .card{text-align:center;padding:12px}.shop svg.chest{width:90px;height:78px}
+.price{font-weight:800;color:var(--goldd);white-space:nowrap}
+.xpbar{height:12px;background:var(--pine2);border-radius:99px;margin-top:7px;overflow:hidden;border:1px solid #ffffff2a}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#c48d22,var(--gold));transition:width .8s ease}
+.xpt{font-size:13px;opacity:.8;margin-top:3px;display:flex;justify-content:space-between;gap:8px}
+.hb{display:flex;flex-direction:column;gap:6px;align-items:center;flex:none}
+.lvl{text-align:center;border:2px solid var(--gold);border-radius:12px;padding:3px 10px;font-family:Cinzel,serif}
+.lvl b{display:block;font-size:26px;line-height:1}.lvl span{font-size:10px}
+.hbb{display:flex;gap:4px}.hbb .gearbtn{width:40px}.fsbtn svg{width:20px!important;height:20px!important}
+.gearbtn{min-height:40px;width:52px;padding:0;background:#ffffff1f;color:#f4ecd6;display:grid;place-items:center}.gearbtn svg{width:24px;height:24px}
+nav{display:flex;gap:4px;margin-top:14px}
+nav a{color:#f4ecd6;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:700;opacity:.75;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+.sync{margin-left:auto;align-self:center;font-size:13px;opacity:.75;padding-bottom:6px;white-space:nowrap}
+@media(max-width:520px){.sync{display:none}nav a{padding:10px 12px}.portrait{width:60px;height:60px}.hero .nm{font-size:20px}}
+main{padding:22px 0}.ni{display:none}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}button,nav a{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media(max-width:720px){nav{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:7;background:var(--pine2);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px;box-shadow:0 -6px 18px #0004}
+ nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;padding:6px 0;font-size:12px;min-height:52px}nav a.on{background:#ffffff22;color:#f6d77a}.ni{display:block;width:24px;height:24px}
+ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}#rest{bottom:calc(64px + env(safe-area-inset-bottom))}#toast{bottom:calc(140px + env(safe-area-inset-bottom))}.top{padding-bottom:14px}}main>*+*{margin-top:18px}
+</style>
+<header class="top"><div class="wrap">
+  <div id="heroBar" class="hero"><div><div class="nm">Ironbound</div><div class="sub">A gym quest log</div></div></div>
+  <nav id="tabs" hidden><a href="#quest" data-tab="quest"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a3 3 0 0 1 0 6H8v10a2 2 0 0 1-4 0V5a2 2 0 0 1 2-2zM8 9h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Quest</span></a><a href="#hero" data-tab="hero"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Hero</span></a><a href="#town" data-tab="town"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10l9-6 9 6v11h-6v-6H9v6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Town</span></a><a href="#guild" data-tab="guild"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V3M6 4h13l-3 4.5L19 13H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Guild</span></a><a href="#chronicle" data-tab="chronicle"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chronicle</span></a><span class="sync" id="sync">Loading…</span></nav>
+</div></header>
+
+<style>
+.stage{position:relative;border-radius:18px;border:2px solid color-mix(in srgb,var(--gold) 55%,transparent);background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--pine) 55%,#fff 28%),var(--pine) 55%,var(--pine2));padding:8px 8px 0;overflow:hidden}
+.stage svg{display:block;width:100%;height:clamp(280px,50vh,420px)}
+.stage.sm svg{height:230px}
+.h3d{position:absolute;left:0;right:0;top:0;height:calc(clamp(280px,50vh,420px) + 8px);z-index:1}.stage.sm .h3d{height:238px}
+.stage .ph{height:clamp(280px,50vh,420px);display:grid;place-items:center;color:#f4ecd6;opacity:.8;font-family:Cinzel,serif}.stage.sm .ph{height:230px}.creator .ph{height:clamp(280px,50vh,420px)}@media(max-width:720px){.creator .ph{height:300px}}.stage.on3d .ph{visibility:hidden}.stage.on3d{background:var(--pine2)}.stage .plate{position:relative;z-index:2}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.hint3d{position:absolute;right:10px;top:10px;z-index:2;font-size:12px;color:#f4ecd6;background:#0006;border-radius:99px;padding:2px 10px;pointer-events:none;display:none}.on3d .hint3d{display:block}
+.plate{margin:0 -8px;padding:8px 12px 10px;background:#0006;color:#f4ecd6;text-align:center;font-family:Cinzel,serif;font-weight:800;font-size:20px;line-height:1.2}
+.plate span{display:block;font-family:"Alegreya Sans",sans-serif;font-weight:500;font-size:14px;opacity:.85}
+.creator{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;align-items:start}
+.creator>.stage{position:sticky;top:12px}
+@media(max-width:720px){.creator{grid-template-columns:1fr}.creator>.stage{position:relative}.creator .stage svg{height:300px}.creator .h3d{height:308px}}
+.dyes{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.dyes span{width:100%;font-size:14px;font-weight:700}.dye{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line)}.dye.on{box-shadow:0 0 0 3px var(--goldd)}
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.models .chipb{border-radius:12px}
+details.look2d summary{cursor:pointer;font-weight:700;margin-top:18px}
+.pets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.pet{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;height:auto;font-weight:500}
+.pet svg{width:46px;height:46px;flex:none}.pet b{display:block}.pet span{font-size:13px;color:var(--mute)}.pet.on{border-color:var(--goldd);box-shadow:0 4px 14px #0002}.pet.locked{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chipb{min-height:44px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);padding:0 16px}
+.chipb.on{background:var(--pine);color:#f4ecd6;border-color:var(--pine)}
+.minicls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.minicls button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;background:var(--card);border:2px solid var(--line);line-height:1.2}
+.minicls button.on{border-color:var(--goldd);box-shadow:0 4px 14px #0002}
+.minicls svg{width:46px;height:46px}.minicls span{font-weight:400;font-size:13px}
+.arrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.arr{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.arr button{padding:0;font-size:24px;line-height:1}
+.arr span{text-align:center;font-size:13px;color:var(--mute)}.arr b{display:block;color:var(--ink);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #0004}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.goal{text-align:left;padding:12px;background:var(--card);border:2px solid var(--line);height:auto;line-height:1.3}
+.goal b{display:block}.goal span{font-weight:400;font-size:14px;color:var(--mute)}
+.goal.on{border-color:var(--goldd);box-shadow:0 4px 14px #0002}
+label.f{display:block;font-weight:800;margin-top:18px}label.f input{display:block;width:min(100%,340px);margin-top:6px;font-weight:400}
+</style>
+
+<style>
+.qcard{border-top:6px solid var(--goldd)}
+.kick{font-size:14px;color:var(--mute);font-weight:700;margin:0}
+.qlist{list-style:none;padding:0;margin:14px 0}
+.qlist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.qlist li span:last-child{white-space:nowrap;color:var(--mute)}
+.ex{padding:16px}
+.ex header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.ex header h3{flex:1 1 200px;margin:0}
+.ex header select{max-width:200px;min-height:38px;font-size:14px}
+.hint{font-size:15px;color:var(--mute);margin:6px 0 10px}.hint b{color:var(--uncommon)}
+.set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center;margin-top:8px}
+.set.nw{grid-template-columns:28px minmax(0,1fr) 52px}.set.nw .wl{display:none}.qcard .kick{flex:1}
+.set .n{font-family:Cinzel,serif;font-weight:800;color:var(--mute);text-align:center}
+.set label{position:relative}.set input{width:100%;padding-right:44px;text-align:right}
+.set label span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);pointer-events:none}
+.chk{padding:0;background:var(--card);border:2px solid var(--line);font-size:22px;color:var(--mute)}
+.set.done input{border-color:var(--uncommon)}.set.done .chk{background:var(--uncommon);border-color:var(--uncommon);color:#fff}
+.add{margin-top:10px;min-height:38px;font-size:14px}
+.xpnow{font-family:Cinzel,serif;font-weight:800;font-size:28px;color:var(--goldd);white-space:nowrap}
+.qhead{display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap}
+.lb{stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}.back{opacity:.4}.hd{fill:var(--ink)}
+.gl{stroke:var(--line);stroke-width:2}.eqf{fill:var(--mute);opacity:.55}.eqs{stroke:var(--mute);stroke-width:4;stroke-linecap:round;fill:none;opacity:.7}
+.cab{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:3 3;fill:none}.pl{fill:var(--goldd)}.hub{fill:var(--card)}.ghost .lb,.ghost .hd,.ghost .pl{opacity:.22}.ghost .eqf,.ghost .eqs,.ghost .cab{display:none}
+.demo{flex:none;width:92px;height:auto;padding:4px 4px 2px;background:var(--bg);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute)}
+.demo svg{width:82px;height:82px}
+.ex header{flex-wrap:nowrap}.ex .hx{flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.ex .hx h3{flex:none}
+.demo-big{background:var(--bg);border-radius:14px;margin:12px 0}.demo-big svg{display:block;width:100%;max-height:300px}
+.steps{padding-left:22px;margin:8px 0}.steps li{margin:6px 0}.avoid{background:color-mix(in srgb,var(--red) 10%,transparent);border-left:4px solid var(--red);padding:8px 12px;border-radius:8px}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);color:inherit;font-weight:700;text-decoration:none;margin-top:8px}
+.qlist .xn{background:none;border:0;padding:0;min-height:36px;text-align:left;font-weight:500;text-decoration:underline dotted;text-underline-offset:4px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.lib button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:var(--card);border:1.5px solid var(--line);height:auto;font-weight:500;font-size:14px;line-height:1.2}
+.lib svg{width:100%;height:96px}
+.pr{display:inline-block;background:var(--legendary);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800;vertical-align:middle}
+</style>
+
+<style>
+.doll{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;gap:12px;align-items:center}
+.slots{display:grid;gap:10px}
+.slot{width:80px;height:90px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--card);border:2px solid var(--line);border-radius:12px;font-size:12px;color:var(--mute)}
+.slot svg{width:54px;height:54px}.slot .emp{width:54px;height:54px;border:2px dashed var(--line);border-radius:8px}
+@media(max-width:480px){.doll{grid-template-columns:62px minmax(0,1fr) 62px;gap:8px}.slot{width:62px;height:72px;font-size:11px}.slot svg,.slot .emp{width:40px;height:40px}}
+.r-common{border-color:var(--common)!important}.r-uncommon{border-color:var(--uncommon)!important}.r-rare{border-color:var(--rare)!important}.r-epic{border-color:var(--epic)!important;box-shadow:0 0 10px color-mix(in srgb,var(--epic) 40%,transparent)}.r-legendary{border-color:var(--legendary)!important;box-shadow:0 0 12px color-mix(in srgb,var(--legendary) 50%,transparent)}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.bag button{aspect-ratio:1;padding:5px;background:var(--card);border:2px solid var(--line);position:relative;height:auto}
+.bag svg{width:100%;height:100%;display:block}.bag .eq::after{content:'E';position:absolute;top:2px;right:6px;font-size:12px;font-weight:800;color:var(--goldd)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:Cinzel,serif;font-size:clamp(22px,4vw,30px);line-height:1.15}.stat span{font-size:14px;color:var(--mute)}
+.loot{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card)}
+.gem{width:40px;height:40px;flex:none;border-radius:8px;border:2px solid currentColor;display:grid;place-items:center}.gem svg{width:24px;height:24px}
+.item.locked{opacity:.45;filter:grayscale(1)}.item b{display:block;line-height:1.2}.item span{font-size:13px;color:var(--mute)}
+.common{color:var(--common)}.uncommon{color:var(--uncommon)}.rare{color:var(--rare)}.epic{color:var(--epic)}.legendary{color:var(--legendary)}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}.prog ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.chests .mini svg{width:60px;height:52px}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace}
+</style>
+
+<style>
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:12px;fill:var(--mute);font-family:"Alegreya Sans",sans-serif}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}td.r,th.r{text-align:right;white-space:nowrap}
+.hist details{border-bottom:1px solid var(--line);padding:10px 0}
+.hist summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;list-style:none}.hist summary::-webkit-details-marker{display:none}
+.hist summary b{flex:1 1 180px}.hist .meta{font-size:14px;color:var(--mute);white-space:nowrap}.hist p{margin:6px 0;font-size:15px}
+.danger{color:var(--red);border-color:currentColor}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+
+<style>
+.gm{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.gm+.gm{margin-top:8px}.gm.me{border-color:var(--goldd)}
+.groster{margin-top:10px}.gpic{width:56px;height:56px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--gold);overflow:hidden;flex:none;background:var(--pine2)}
+.gpic img,.gpic svg{width:100%;height:100%;display:block}.gmi{flex:1;display:flex;flex-direction:column;gap:1px}.gmi b{font-size:18px}
+.gwk{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 2px}.gwk i{display:block;height:100%;background:var(--gold)}
+.gcheer{min-height:40px;padding:0 12px;flex:none}.ghall h3{margin-top:16px}
+.pips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}.pips i{width:28px;height:8px;border-radius:99px;background:var(--line)}.pips i.on{background:var(--gold)}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.gstats div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.gstats b{display:block;font-family:Cinzel,serif;font-size:20px}.gstats span{font-size:12px;color:var(--mute)}
+.gdet{margin:0 0 12px;padding-left:20px}.gdet li{margin:3px 0}
+</style>
+<style>
+.road{border-top:6px solid #4f8a5b}.wtoday{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.wtoday b{font-family:Cinzel,serif;font-size:40px;line-height:1}
+.seg.sm{flex:none;margin:0}.seg.sm button{min-height:44px;padding:0 12px;flex:none}.wbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:84px;margin-top:14px}
+.wbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.wbars i{display:block;width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--line)}
+.wbars i.on{background:#6fae7b}.wbars span{font-size:12px;color:var(--mute)}.lnkbtn{background:none;border:0;padding:0;min-height:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}
+</style>
+<div id="toast" hidden></div>
+<main class="wrap" id="view"><p class="mute">Opening the guild ledger…</p></main>
+
+<style>
+#rest{position:fixed;left:0;right:0;bottom:0;background:var(--pine);color:#f4ecd6;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -6px 20px #0004}
+#rest .bar{height:6px;background:var(--pine2);border-radius:99px;overflow:hidden;margin-top:8px}#rest .bar i{display:block;height:100%;background:var(--gold);transition:width .5s linear}
+#rest .in{max-width:960px;margin:0 auto}#restTxt{font-family:Cinzel,serif;font-weight:800;font-size:20px;flex:1}#rest button{min-height:40px;background:#ffffff1a;color:inherit}
+#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:14px;z-index:9}
+#modal .card{max-width:480px;width:100%;max-height:92vh;overflow:auto;text-align:center;border-top:6px solid var(--gold)}
+#modal .card.wide{max-width:680px;text-align:left}
+#modal .big{font-family:Cinzel,serif;font-size:44px;font-weight:800;color:var(--goldd)}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}#modal .anim{animation:pop .3s ease}
+.themes{display:flex;flex-wrap:wrap;gap:8px}.th{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:0 14px 0 6px}
+.th i{width:30px;height:30px;border-radius:50%;border:2px solid #fff6}.th.on{border-color:var(--goldd)}
+.chestwrap{display:grid;place-items:center;margin:10px 0}.chestwrap svg{width:min(240px,70vw);height:auto}
+.chest .lid{transform-box:fill-box;transform-origin:0 100%;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.open .chest .lid{transform:translate(-4px,-8px) rotate(-34deg)}
+.chest .burst{opacity:0;transition:opacity .5s .2s}.open .chest .burst{opacity:1}
+@keyframes wig{0%,80%,100%{transform:none}84%{transform:rotate(-3deg)}88%{transform:rotate(3deg)}92%{transform:rotate(-2deg)}}
+.chestwrap:not(.open) .chest{animation:wig 2s ease-in-out infinite;transform-origin:50% 90%}
+</style>
+<div id="rest" hidden><div class="in"><div class="row"><span id="restTxt">Rest</span><button data-act="rest30">+30 s</button><button data-act="restskip">Done</button></div><div class="bar"><i id="restFill"></i></div></div></div>
+<div id="modal" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>parseD(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'2-digit'});
+const rid=()=>Math.random().toString(36).slice(2,9);
+const num=n=>Math.round(n).toLocaleString();
+const e1=(w,r)=>w*(1+r/30);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* ---------- training data ---------- */
+const EX={
+squat:{n:'Back Squat',t:'legs',big:1,inc:5},dead:{n:'Deadlift',t:'legs',big:1,inc:10},bench:{n:'Bench Press',t:'push',big:1,inc:5},
+ohp:{n:'Overhead Press',t:'push',big:1,inc:5},row:{n:'Barbell Row',t:'pull',big:1,inc:5},rdl:{n:'Romanian Deadlift',t:'legs',big:1,inc:5},
+front:{n:'Front Squat',t:'legs',big:1,inc:5},incdb:{n:'Incline DB Press',t:'push',inc:5},dbsp:{n:'Seated DB Shoulder Press',t:'push',inc:5},
+dbb:{n:'DB Bench Press',t:'push',inc:5},dips:{n:'Dips',t:'push',bw:1,inc:5},lat:{n:'Lateral Raise',t:'push',inc:5},fly:{n:'Cable Fly',t:'push',inc:5},
+tpd:{n:'Triceps Pushdown',t:'push',inc:5},pull:{n:'Pull-up',t:'pull',bw:1,inc:5},pd:{n:'Lat Pulldown',t:'pull',inc:5},
+crow:{n:'Seated Cable Row',t:'pull',inc:5},dbrow:{n:'One-Arm DB Row',t:'pull',inc:5},face:{n:'Face Pull',t:'pull',inc:5},
+curl:{n:'Biceps Curl',t:'pull',inc:5},ham:{n:'Hammer Curl',t:'pull',inc:5},lp:{n:'Leg Press',t:'legs',inc:10},lc:{n:'Leg Curl',t:'legs',inc:5},
+le:{n:'Leg Extension',t:'legs',inc:5},bss:{n:'Bulgarian Split Squat',t:'legs',inc:5},hip:{n:'Hip Thrust',t:'legs',inc:10},
+calf:{n:'Calf Raise',t:'legs',inc:10},lunge:{n:'Walking Lunge',t:'legs',inc:5},goblet:{n:'Goblet Squat',t:'legs',inc:5},
+kb:{n:'Kettlebell Swing',t:'cond',inc:5},farmer:{n:"Farmer's Carry (steps)",t:'cond',inc:10},
+plank:{n:'Plank (seconds)',t:'core',bw:1,inc:0},
+bwsquat:{n:'Bodyweight Squat',t:'legs',bw:1,inc:0,home:1},pushup:{n:'Push-up',t:'push',bw:1,inc:0,home:1},pike:{n:'Pike Push-up',t:'push',bw:1,inc:0,home:1},
+doorrow:{n:'Doorframe Row',t:'pull',bw:1,inc:0,home:1},superman:{n:'Superman Hold (seconds)',t:'pull',bw:1,inc:0,home:1},ytw:{n:'Y-T-W Raises',t:'pull',bw:1,inc:0,home:1},
+chairdip:{n:'Chair Dip',t:'push',bw:1,inc:0,home:1},packcurl:{n:'Backpack Curl',t:'pull',bw:1,inc:0,home:1},glutebr:{n:'Glute Bridge',t:'legs',bw:1,inc:0,home:1},
+slbridge:{n:'Single-Leg Glute Bridge',t:'legs',bw:1,inc:0,home:1},wallsit:{n:'Wall Sit (seconds)',t:'legs',bw:1,inc:0,home:1},bwlunge:{n:'Reverse Lunge',t:'legs',bw:1,inc:0,home:1},
+splitsq:{n:'Split Squat',t:'legs',bw:1,inc:0,home:1},calfbw:{n:'Single-Leg Calf Raise',t:'legs',bw:1,inc:0,home:1},squatjump:{n:'Squat Jump',t:'cond',bw:1,inc:0,home:1},
+legraise:{n:'Lying Leg Raise',t:'core',bw:1,inc:0,home:1},crunchex:{n:'Crunch',t:'core',bw:1,inc:0,home:1},hplank:{n:'Plank (seconds)',t:'core',bw:1,inc:0,home:1},hlr:{n:'Hanging Leg Raise',t:'core',bw:1,inc:0},cc:{n:'Cable Crunch',t:'core',inc:5}};
+const DAYS={'Full Body A':['squat','bench','row','lat','plank'],'Full Body B':['dead','ohp','pd','incdb','curl','hlr'],
+'Upper A':['bench','row','ohp','pd','curl','tpd'],'Lower A':['squat','rdl','lp','lc','calf'],'Upper B':['incdb','crow','dbsp','pull','lat','face'],
+'Lower B':['dead','bss','le','hip','hlr'],Push:['bench','ohp','incdb','lat','tpd'],Pull:['row','pd','crow','face','curl'],Legs:['squat','rdl','lp','lc','calf']};
+const HOMEMAP={squat:['bwsquat'],front:['bwsquat'],goblet:['bwsquat','splitsq'],lp:['bwsquat','splitsq'],dead:['glutebr','superman'],rdl:['glutebr','slbridge'],hip:['slbridge','glutebr'],
+bss:['splitsq','bwlunge'],lunge:['bwlunge','splitsq'],lc:['slbridge','glutebr'],le:['wallsit'],calf:['calfbw'],bench:['pushup'],dbb:['pushup'],incdb:['pushup','pike'],fly:['pushup'],
+ohp:['pike'],dbsp:['pike'],row:['doorrow','superman'],dbrow:['doorrow','superman'],crow:['doorrow','superman'],pd:['doorrow','superman'],pull:['doorrow','superman'],
+face:['ytw'],lat:['ytw'],tpd:['chairdip'],dips:['chairdip'],curl:['packcurl'],ham:['packcurl'],kb:['squatjump'],farmer:['superman'],plank:['hplank'],hlr:['legraise'],cc:['crunchex']};
+const QN={'Full Body A':'Trial of the Whole Warrior','Full Body B':'The Ironwood Gauntlet','Upper A':'Siege of the High Keep','Lower A':'Descent to the Deep Roots',
+'Upper B':'Storming the Battlements',"Lower B":"The Titan's Stair",Push:'Hold the Shieldwall',Pull:'Chains of the Kraken',Legs:'March of the Mountain'};
+const GOALS={strength:{n:'Raw strength',d:'Heavy compound lifts, low reps, long rests.',big:[5,3,5],acc:[3,6,8],rest:[180,90]},
+muscle:{n:'Build muscle',d:'Moderate weight, more volume. Look strong, be strong.',big:[4,6,10],acc:[3,10,12],rest:[150,90]},
+lean:{n:'Lean & conditioned',d:'Higher reps, short rests, a kettlebell finisher.',big:[3,10,12],acc:[3,12,15],rest:[90,60]}};
+const TITLES=[[1,'Recruit'],[5,'Squire'],[10,'Sworn Blade'],[20,'Knight-Errant'],[30,'Champion'],[40,'Warlord'],[50,'Mythic Hero'],[60,'Ascended']];
+const ACH=[['first','First Blood','Complete your first quest','common'],['w5','Scales of Truth','Log 5 weigh-ins','common'],
+['pr','Limit Breaker','Set a personal record','uncommon'],['q10','Dungeon Regular','Complete 10 quests','uncommon'],['l10','Seasoned','Reach level 10','uncommon'],
+['streak4','Unbroken Oath','Hit your weekly goal 4 weeks in a row','rare'],['vol','Mountain Mover','Move 100,000 lb (45,000 kg) of total volume','rare'],
+['q50','Veteran of the Iron Halls','Complete 50 quests','rare'],['club','The Thousand-Pound Order','Best squat + bench + deadlift sets total 1,000 lb (455 kg)','epic'],['road','The Long Road','Walk 20 hours in your travel log','rare'],
+['q100','Living Legend','Complete 100 quests','epic'],['l60','Ascended','Reach level 60','legendary']];
+const th=n=>Math.round(120*(n-1)**1.6);
+const lvl=xp=>{let n=1;while(n<60&&xp>=th(n+1))n++;return n};
+const title=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
+
+/* ---------- world data ---------- */
+const CLS={warrior:{n:'Warrior',d:'Master of steel'},paladin:{n:'Paladin',d:'Holy defender'},ranger:{n:'Ranger',d:'Hunter of the wilds'},
+rogue:{n:'Rogue',d:'Shadow and speed'},mage:{n:'Mage',d:'Arcane scholar'},druid:{n:'Druid',d:'Keeper of the grove'}};
+const RACES={human:{n:'Human',sx:1,sy:1,ears:'round',skins:['#f3d2b3','#e3b28c','#c68a5e','#9a6440','#6b4329','#4a2e1d']},
+elf:{n:'Elf',sx:.93,sy:1.05,ears:'long',skins:['#f6e0cf','#e8c4a8','#d9b8e6','#b4c4ea','#8e74a8','#5e4a7a']},
+dwarf:{n:'Dwarf',sx:1.14,sy:.84,ears:'round',skins:['#f0c8a8','#dca07a','#b77a52','#8a5a3a','#a9a9b2','#6e6e78']},
+orc:{n:'Orc',sx:1.12,sy:1.02,ears:'point',skins:['#86a95e','#628c40','#4a6e30','#93a062','#a06a4a','#6c5c7e']}};
+const HAIR=['Bald','Short','Spiky','Mohawk','Long','Topknot','Braids'];
+const HC=[['Black','#1d1a18'],['Dark brown','#4a2e1a'],['Chestnut','#8a5a2a'],['Blond','#d1a955'],['Platinum','#ebe2c8'],['Red','#a8382a'],['Silver','#cfd2da'],['Blue','#3a5ea8'],['Violet','#7a3d9a'],['Moss','#3e7a46']];
+const BEARD=['None','Stubble','Short','Full','Braided'];
+const EYE=[['Blue','#4a7ab8'],['Green','#3a8a4a'],['Brown','#6a4a2a'],['Amber','#c08a2a'],['Red','#c83a3a'],['Glowing teal','#5fe0e8'],['Glowing violet','#c07af0']];
+const SLOT={ring:{n:'Ring',a:['ring']},neck:{n:'Amulet',a:['amulet']},head:{n:'Head',a:['hood','helm','horned','circlet','wizard']},shoulders:{n:'Shoulders',a:['pauldron','spiked','leaf']},chest:{n:'Chest',a:['tunic','plate','robe','leather']},
+cape:{n:'Back',a:['cape']},weapon:{n:'Weapon',a:['sword','axe','staff','bow','hammer','dagger']},offhand:{n:'Off hand',a:['buckler','kite','orb','tome']}};
+const BASE={ring:'Ring',amulet:'Amulet',hood:'Hood',helm:'Helm',horned:'Horned Helm',circlet:'Circlet',wizard:'Pointed Hat',pauldron:'Pauldrons',spiked:'Spiked Spaulders',leaf:'Leafguard Mantle',
+tunic:'Tunic',plate:'Breastplate',robe:'Robe',leather:'Jerkin',cape:'Cloak',sword:'Longsword',axe:'Battleaxe',staff:'Staff',bow:'Longbow',hammer:'Warhammer',dagger:'Dagger',
+buckler:'Buckler',kite:'Kite Shield',orb:'Orb',tome:'Tome'};
+const METALS=new Set(['ring','amulet','helm','horned','circlet','pauldron','spiked','plate','sword','axe','hammer','dagger','buckler','kite']);
+const METAL={common:'#8d969e',uncommon:'#b9c2ca',rare:'#cfd9e3',epic:'#5d6385',legendary:'#e0b14a'};
+const CLOTH=['#8e2a2a','#2a4a8e','#2e6b3a','#5b2e8e','#2f2f36','#7a5330','#a0702a','#1f6b6b'];
+const TRIM={common:'#7a6a55',uncommon:'#3fae3f',rare:'#3a7fe0',epic:'#a35be8',legendary:'#ff9a3c'};
+const RORD=['legendary','epic','rare','uncommon','common'],ILB={common:5,uncommon:10,rare:18,epic:28,legendary:40};
+const CW={warrior:['sword','axe','hammer'],paladin:['hammer','sword'],ranger:['bow','axe','dagger'],rogue:['dagger','sword'],mage:['staff'],druid:['staff']};
+const KIT={warrior:[['weapon','sword',"Recruit's Longsword"],['offhand','buckler','Dented Buckler'],['chest','tunic','Padded Tunic']],
+paladin:[['weapon','hammer',"Initiate's Warhammer"],['offhand','kite','Novice Kite Shield'],['chest','tunic','Tabard of the Order']],
+ranger:[['weapon','bow',"Trailblazer's Longbow"],['chest','leather','Weathered Jerkin'],['cape','cape',"Ranger's Cloak"]],
+rogue:[['weapon','dagger','Rusty Dagger'],['head','hood','Shadow Hood'],['chest','leather','Cutpurse Jerkin']],
+mage:[['weapon','staff',"Apprentice's Staff"],['chest','robe','Apprentice Robe'],['head','wizard','Pointed Hat']],
+druid:[['weapon','staff','Oaken Staff'],['shoulders','leaf','Sprouting Mantle'],['chest','robe','Grove Robe']]};
+const TIER={wood:{n:'Wooden Chest',o:[['common',60],['uncommon',35],['rare',5]]},iron:{n:'Iron Chest',o:[['uncommon',50],['rare',40],['epic',10]]},gilded:{n:'Gilded Chest',o:[['rare',45],['epic',45],['legendary',10]]}};
+const THEMES={pine:['Pine','#1f4a3a','#163729','#ebe6d8','#0e1511'],midnight:['Midnight','#26346a','#1a2550','#e6e8f0','#0c0f1c'],crimson:['Crimson','#7a2228','#561519','#efe5e0','#160c0c'],
+arcane:['Arcane','#4f2c74','#381e54','#ebe6f0','#120c19'],stone:['Stone','#454b52','#30353a','#e7e7e4','#121416'],desert:['Desert','#8a6328','#654819','#f1e9d8','#16110a'],tide:['Tide','#165f66','#0f454a','#e3eeee','#0a1516']};
+
+const MODELS={Knight:'Knight',Barbarian:'Barbarian',Mage:'Mage',Ranger:'Ranger',Rogue:'Rogue',Rogue_Hooded:'Hooded Rogue'};
+const DYES=[null,'#a3262a','#2f4fa8','#2f7a3a','#6a3a9e','#d9a441','#2b2b30','#e8e4da','#1f8a8a','#d0702a'],BEARDED=['Ranger','Barbarian','Mage'];
+const DEFM={warrior:'Barbarian',paladin:'Knight',ranger:'Ranger',rogue:'Rogue_Hooded',mage:'Mage',druid:'Ranger'};
+const PETS={wolf:{n:'Wolf',how:'Rangers start with one, or reach a 2-week streak'},cat:{n:'Cat',how:'Complete 3 quests'},dog:{n:'Dog',how:'Reach level 5'},
+eagle:{n:'Eagle',how:'Hit your weekly goal 3 weeks running'},piranha:{n:'Piranha',how:'Set 5 personal records (it floats. Don\u2019t ask.)'}};
+const PAW='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" style="fill:var(--pine2)"/><g fill="#e0b14a"><ellipse cx="24" cy="29" rx="8" ry="7"/><ellipse cx="14" cy="21" rx="3.6" ry="4.6"/><ellipse cx="20" cy="15" rx="3.6" ry="4.6"/><ellipse cx="28" cy="15" rx="3.6" ry="4.6"/><ellipse cx="34" cy="21" rx="3.6" ry="4.6"/></g></svg>';
+/* ---------- items ---------- */
+function itemName(a,r){const b=BASE[a];
+  if(r==='common')return pick(['Worn','Sturdy','Plain','Patched'])+' '+b;
+  if(r==='uncommon')return pick(['Ironbark','Stalwart','Gritstone','Sweat-Forged','Chalk-Dusted','Steadfast'])+' '+b;
+  if(r==='rare')return b+' of the '+pick(['Iron Oath','Deep Roots','Rising Sun','Long March','Morning Lift','Steady Climb']);
+  if(r==='epic')return pick(['Stormforged','Titanbound','Dreadsteel','Starfall'])+' '+b+' of '+pick(['the Thousand Reps','Unbroken Will','the Final Set','Endless Stamina']);
+  return pick(['Gainbringer','Oathkeeper','Dawnbreaker','The Last Rep','Ironheart','Platebreaker'])+', '+b+' of Legend'}
+const CTHEME={warrior:{head:['helm','horned'],shoulders:['pauldron','spiked'],chest:['plate'],weapon:['sword','axe','hammer'],offhand:['buckler','kite'],cape:['cape']},
+paladin:{head:['helm','circlet'],shoulders:['pauldron'],chest:['plate','tunic'],weapon:['hammer','sword'],offhand:['kite'],cape:['cape']},
+ranger:{head:['hood'],shoulders:['leaf','pauldron'],chest:['leather'],weapon:['bow','dagger','axe'],offhand:['buckler'],cape:['cape']},
+rogue:{head:['hood'],shoulders:['leaf','spiked'],chest:['leather'],weapon:['dagger','sword'],offhand:['buckler'],cape:['cape']},
+mage:{head:['wizard','circlet'],shoulders:['leaf'],chest:['robe'],weapon:['staff'],offhand:['orb','tome'],cape:['cape']},
+druid:{head:['circlet','hood'],shoulders:['leaf'],chest:['robe','leather'],weapon:['staff'],offhand:['orb','tome'],cape:['cape']}};
+const ABIL={gold:{n:'Prospector',d:v=>`+${v}% gold from quests and side quests`,cap:30},luck:{n:'Fortune',d:v=>`${v}% chance a chest rolls one rarity higher`,cap:25},
+pet:{n:'Beastfriend',d:v=>`Companion happiness lasts ${v}% longer`,cap:40},boss:{n:'Bonebreaker',d:v=>`+${v}% damage to the weekly boss`,cap:30},
+merchant:{n:'Silver Tongue',d:v=>`Merchants pay ${v}% more for your loot`,cap:30},bond:{n:'Kindred',d:v=>`+${v}% companion bond from treats`,cap:50}};
+const SAB={weapon:'boss',head:'luck',chest:'gold',shoulders:'merchant',cape:'pet',offhand:'bond'},ABV={common:0,uncommon:3,rare:5,epic:8,legendary:12};
+const FLAV={common:['Plain, sturdy, and probably washed at least once.','Standard issue for anyone who shows up.','Seen better days. So have you, and look at you now.'],
+uncommon:['Smells faintly of chalk and determination.','Forged by someone who never skipped leg day.','A little scuffed from honest work.'],
+rare:['Hums quietly when you finish your last set.','The guild only hands these to people who keep showing up.','Said to grow heavier each time its owner rests too long.'],
+epic:['Etched with the names of a thousand reps.','Warm to the touch, like a muscle after a good session.','Whispers \u201cone more\u201d when you think you\u2019re done.'],
+legendary:['Spoken of in taverns from here to the northern peaks.','It chose you. It has standards.','Forged in the fires of the very first workout.']};
+const RCAPL=[[20,'legendary'],[10,'epic'],[4,'rare'],[1,'uncommon']];
+const rcap=()=>{const L=lvl(S?.xp||0);return RCAPL.find(([l])=>L>=l)[1]};
+const capR=r=>RORD.indexOf(r)<RORD.indexOf(rcap())?rcap():r;
+const nextUnlock=()=>{const L=lvl(S?.xp||0),n=[...RCAPL].reverse().find(([l])=>l>L);return n?`${cap(n[1])} unlocks at level ${n[0]}`:''};
+function makeItem(slot,a,r,name){const n=name||itemName(a,r),abk=SAB[slot]||pick(Object.keys(ABIL)),v=ABV[r];
+  return{id:rid(),slot,art:a,r,name:n,c:METALS.has(a)?METAL[r]:CLOTH[hash(n)%CLOTH.length],t:TRIM[r],il:ILB[r]+lvl(S?.xp||0),desc:pick(FLAV[r]),ab:v?{k:abk,v}:null}}
+const itemDesc=it=>it.desc||FLAV[it.r][hash(it.name)%3];
+const abLine=it=>it.ab?`<span class="ab">${ABIL[it.ab.k].n}: ${ABIL[it.ab.k].d(it.ab.v)}</span>`:'';
+function bonus(k){let s=0;for(const it of Object.values(eqGear()))if(it.ab&&it.ab.k===k)s+=it.ab.v;return Math.min(s,ABIL[k].cap)}
+function themedArt(slot){const T=CTHEME[S.hero.cls]||{};return T[slot]&&Math.random()<.85?pick(T[slot]):pick(SLOT[slot].a)}
+function pickSlot(){const w=[['weapon',3],['chest',2],['head',2],['shoulders',2],['cape',2],['offhand',2],['ring',1],['neck',1]];let x=Math.random()*15;for(const [s,n] of w){if((x-=n)<0)return s}return 'weapon'}
+function rollItem(tier){let x=Math.random()*100,r='common';for(const [k,w] of TIER[tier].o){if((x-=w)<0){r=k;break}}
+  if(Math.random()*100<bonus('luck')&&r!=='legendary')r=RORD[RORD.indexOf(r)-1];r=capR(r);
+  const slot=pickSlot();return makeItem(slot,themedArt(slot),r)}
+function giveKit(cls,eq){KIT[cls].forEach(([slot,a,n])=>{let it=S.inv.find(i=>i.name===n);if(!it){it=makeItem(slot,a,'common',n);S.inv.push(it)}if(eq)S.gear[slot]=it.id})}
+const kitGear=cls=>Object.fromEntries(KIT[cls].map(([s,a,n])=>[s,{slot:s,art:a,r:'common',name:n,c:METALS.has(a)?METAL.common:CLOTH[hash(n)%CLOTH.length],t:TRIM.common}]));
+const eqGear=()=>{const g={};for(const [k,id] of Object.entries(S.gear||{})){const it=S.inv.find(i=>i.id===id);if(it)g[k]=it}return g};
+const gearIL=G=>{const v=Object.values(G);return v.length?Math.round(v.reduce((a,i)=>a+i.il,0)/v.length):0};
+const byR=(a,b)=>RORD.indexOf(a.r)-RORD.indexOf(b.r)||b.il-a.il;
+
+/* ---------- drawing ---------- */
+const gw=(it,s)=>it.r==='epic'||it.r==='legendary'?`<g style="filter:drop-shadow(0 0 3px ${it.t})">${s}</g>`:s;
+const TORSO='M87 108H113L130 121L124 172H76L70 121Z';
+function art(it){const c=it.c,t=it.t;let s='';switch(it.art){
+case 'hood':s=`<path d="M70 94Q64 40 100 36Q136 40 130 94Q128 120 114 114Q124 84 118 68Q100 54 82 68Q76 84 86 114Q72 120 70 94Z" fill="${c}" stroke="${t}" stroke-width="2"/>`;break;
+case 'horned':s=`<path d="M76 62Q56 60 52 34Q64 50 80 54ZM124 62Q144 60 148 34Q136 50 120 54Z" fill="#efe4cc" stroke="${t}" stroke-width="1.5"/>`;
+case 'helm':s+=`<path d="M73 78Q72 42 100 42Q128 42 127 78L121 80Q100 70 79 80Z" fill="${c}" stroke="${t}" stroke-width="2"/><path d="M97.5 68h5v20h-5z" fill="${c}" stroke="${t}"/><path d="M80 58Q100 51 120 58" stroke="#000" stroke-opacity=".2" stroke-width="2" fill="none"/>`;break;
+case 'circlet':s=`<path d="M76 64Q100 56 124 64L124 70Q100 62 76 70Z" fill="${c}" stroke="${t}"/><circle cx="100" cy="62" r="3.6" fill="${t}" style="filter:drop-shadow(0 0 3px ${t})"/>`;break;
+case 'wizard':s=`<path d="M80 58L95 20Q102 4 118 10Q106 14 105 24L120 58Z" fill="${c}"/><path d="M83 51H117" stroke="${t}" stroke-width="5"/><ellipse cx="100" cy="58" rx="34" ry="7" fill="${c}" stroke="${t}" stroke-width="2"/>`;break;
+case 'spiked':s=`<path d="M62 112L55 90L71 108ZM75 109L73 86L84 107ZM138 112L145 90L129 108ZM125 109L127 86L116 107Z" fill="${t}"/>`;
+case 'pauldron':s+=`<ellipse cx="71" cy="118" rx="16" ry="11" fill="${c}" stroke="${t}" stroke-width="2"/><ellipse cx="129" cy="118" rx="16" ry="11" fill="${c}" stroke="${t}" stroke-width="2"/><path d="M61 114Q70 109 80 112M120 112Q130 109 139 114" stroke="#fff" stroke-opacity=".4" stroke-width="2" fill="none"/>`;break;
+case 'leaf':s=`<path d="M54 126Q60 104 88 110Q76 130 54 126ZM146 126Q140 104 112 110Q124 130 146 126Z" fill="${c}" stroke="${t}" stroke-width="2"/><path d="M58 123Q72 116 84 112M142 123Q128 116 116 112" stroke="${t}" stroke-width="1.5" fill="none"/>`;break;
+case 'tunic':s=`<path d="M72 122Q64 140 62 154M128 122Q136 140 138 154" stroke="${c}" stroke-width="17" stroke-linecap="round" fill="none"/><path d="${TORSO}" fill="${c}"/><path d="M90 108L100 122L110 108" stroke="${t}" stroke-width="2.5" fill="none"/><path d="M76 169H124" stroke="${t}" stroke-width="3"/>`;break;
+case 'plate':s=`<path d="M72 124Q64 140 62 156M128 124Q136 140 138 156" stroke="${c}" stroke-width="16" stroke-linecap="round" fill="none"/><path d="${TORSO}" fill="${c}" stroke="${t}" stroke-width="2"/><path d="M100 111V160M82 132Q100 140 118 132M84 150Q100 156 116 150" stroke="#000" stroke-opacity=".22" stroke-width="2" fill="none"/><path d="M80 118Q86 114 93 114" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none"/><rect x="53" y="163" width="14" height="9" rx="3" fill="${c}" stroke="${t}"/><rect x="133" y="163" width="14" height="9" rx="3" fill="${c}" stroke="${t}"/>`;break;
+case 'robe':s=`<path d="M72 122Q62 148 60 170M128 122Q138 148 140 170" stroke="${c}" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M86 106H114L131 120L126 168L140 240H60L74 168L69 120Z" fill="${c}"/><path d="M100 108V240" stroke="${t}" stroke-width="7"/><path d="M88 108L100 118L112 108" stroke="${t}" stroke-width="3" fill="none"/>`;break;
+case 'leather':s=`<path d="M72 122Q66 134 65 144M128 122Q134 134 135 144" stroke="${c}" stroke-width="17" stroke-linecap="round" fill="none"/><path d="${TORSO}" fill="${c}"/><path d="M84 112L118 166M116 112L82 166" stroke="#000" stroke-opacity=".28" stroke-width="4"/><circle cx="100" cy="139" r="4" fill="${t}"/><path d="M88 109Q100 116 112 109" stroke="${t}" stroke-width="3" fill="none"/>`;break;
+case 'cape':s=`<path d="M74 110H126L148 242Q100 250 52 242Z" fill="${c}" stroke="${t}" stroke-width="2.5"/><path d="M82 114L62 238M118 114L138 238" stroke="#000" stroke-opacity=".15" stroke-width="6"/>`;break;
+case 'sword':s=`<path d="M57 174V100L60 89L63 100V174Z" fill="${c}"/><path d="M60 92V172" stroke="#fff" stroke-opacity=".5"/><rect x="48" y="173" width="24" height="5" rx="2" fill="${t}"/><rect x="57.5" y="178" width="5" height="14" fill="#5a3a20"/><circle cx="60" cy="195" r="3.8" fill="${t}"/>`;break;
+case 'axe':s=`<path d="M60 104V208" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/><path d="M60 108Q38 100 34 124Q36 142 60 134Z" fill="${c}" stroke="${t}" stroke-width="2"/><path d="M60 112Q70 116 66 128L60 126Z" fill="${c}"/>`;break;
+case 'hammer':s=`<path d="M60 120V210" stroke="#6b4a2b" stroke-width="5" stroke-linecap="round"/><rect x="44" y="102" width="32" height="20" rx="3" fill="${c}" stroke="${t}" stroke-width="2"/><rect x="56" y="104" width="8" height="16" fill="${t}"/>`;break;
+case 'dagger':s=`<path d="M58 176V146L60 137L62 146V176Z" fill="${c}"/><rect x="53" y="175" width="14" height="4" rx="1.5" fill="${t}"/><rect x="58" y="179" width="4" height="10" fill="#5a3a20"/>`;break;
+case 'staff':s=`<path d="M60 62V244" stroke="#6b4a2b" stroke-width="5.5" stroke-linecap="round"/><path d="M60 66Q50 58 52 44M60 66Q70 58 68 44" stroke="${c}" stroke-width="3" fill="none"/><circle cx="60" cy="50" r="8" fill="${t}" style="filter:drop-shadow(0 0 4px ${t})"/><circle cx="57.5" cy="47.5" r="2.5" fill="#fff" opacity=".7"/>`;break;
+case 'bow':s=`<path d="M72 118Q46 182 72 246" stroke="${c}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M72 118V246" stroke="#e8e2d0" stroke-width="1.2"/><rect x="55" y="174" width="8" height="16" rx="2" fill="${t}"/>`;break;
+case 'buckler':s=`<circle cx="148" cy="172" r="21" fill="${c}" stroke="${t}" stroke-width="3"/><circle cx="148" cy="172" r="13" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="2"/><circle cx="148" cy="172" r="5" fill="${t}"/>`;break;
+case 'kite':s=`<path d="M148 142L170 150L167 180L148 206L129 180L126 150Z" fill="${c}" stroke="${t}" stroke-width="3"/><path d="M145 152h6v14h10v6h-10v20h-6v-20h-10v-6h10z" fill="${t}"/>`;break;
+case 'orb':s=`<circle cx="146" cy="166" r="11" fill="${t}" opacity=".9" style="filter:drop-shadow(0 0 5px ${t})"/><circle cx="142" cy="162" r="3.5" fill="#fff" opacity=".7"/>`;break;
+case 'ring':s=`<circle cx="100" cy="100" r="15" fill="none" stroke="${c}" stroke-width="7"/><circle cx="100" cy="100" r="15" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><path d="M92 82l8-9 8 9-8 7z" fill="${t}" stroke="#fff" stroke-opacity=".5" style="filter:drop-shadow(0 0 3px ${t})"/>`;break;
+case 'amulet':s=`<path d="M78 70Q100 104 122 70" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="4 3"/><circle cx="100" cy="100" r="13" fill="${c}"/><circle cx="100" cy="100" r="8" fill="${t}" style="filter:drop-shadow(0 0 3px ${t})"/><circle cx="97" cy="97" r="2.5" fill="#fff" opacity=".7"/>`;break;
+case 'tome':s=`<rect x="132" y="160" width="28" height="32" rx="2" fill="${c}" stroke="${t}" stroke-width="2"/><rect x="134" y="162" width="4" height="28" fill="${t}"/><path d="M142 170h14M142 176h14" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>`;break}
+return gw(it,s)}
+const IB={ring:'76 64 48 54',amulet:'72 64 56 54',hood:'60 30 80 90',helm:'64 34 72 60',horned:'48 26 104 70',circlet:'70 48 60 30',wizard:'62 2 76 66',pauldron:'50 98 100 40',spiked:'50 80 100 58',leaf:'50 98 100 38',
+tunic:'52 104 96 72',plate:'50 104 100 72',robe:'54 104 92 138',leather:'52 104 96 72',cape:'48 106 104 142',sword:'40 86 40 114',axe:'28 96 46 116',staff:'38 36 44 212',
+bow:'36 112 46 138',hammer:'38 98 44 116',dagger:'46 132 28 62',buckler:'124 148 48 48',kite:'122 138 52 72',orb:'128 148 36 36',tome:'128 156 36 40'};
+const icon=it=>`<svg viewBox="${IB[it.art]}" aria-hidden="true">${art(it)}</svg>`;
+
+const hdy=lk=>(250-142*(RACES[lk.race]||RACES.human).sy)-108;
+function body(sk,G,two){let s=`<path d="M82 168H99L98 236H84ZM101 168H118L116 236H102Z" fill="#3b3128"/><path d="M79 230H99V250H75Q73 244 79 230ZM101 230H121Q127 244 125 250H101Z" fill="#2a211a"/>`+
+  `<path d="M72 122Q60 150 60 178M128 122Q140 150 140 178" stroke="${sk}" stroke-width="15" stroke-linecap="round" fill="none"/><path d="M86 106H114L131 120L124 172H76L69 120Z" fill="${sk}"/>`;
+  s+=G.chest?art(G.chest):`<path d="M72 122Q66 134 65 142M128 122Q134 134 135 142" stroke="#a8977a" stroke-width="16" stroke-linecap="round" fill="none"/><path d="${TORSO}" fill="#a8977a"/>`;
+  s+=`<rect x="75" y="163" width="50" height="9" rx="2" fill="#3a2a1c"/><rect x="95.5" y="162" width="9" height="11" rx="2" fill="none" stroke="#d9a441" stroke-width="2.5"/>`;
+  if(G.shoulders)s+=art(G.shoulders);if(G.offhand&&!two)s+=art(G.offhand);if(G.weapon)s+=art(G.weapon);
+  return s+`<circle cx="60" cy="182" r="8" fill="${sk}"/><circle cx="140" cy="182" r="8" fill="${sk}"/>`}
+function head(lk,R,sk,hc,H){const e=(EYE[lk.eye]||EYE[0])[1],glow=lk.eye>=5,heavy=lk.race==='orc'||lk.race==='dwarf',bd=lk.beard,hs=lk.hair,hid=H&&H.art!=='circlet';
+  let s=`<rect x="92" y="94" width="16" height="20" fill="${sk}"/>`;
+  s+=R.ears==='long'?`<path d="M79 74L52 54L81 92ZM121 74L148 54L119 92Z" fill="${sk}"/>`:R.ears==='point'?`<path d="M79 74L63 64L80 92ZM121 74L137 64L120 92Z" fill="${sk}"/>`:`<ellipse cx="76.5" cy="82" rx="5" ry="8" fill="${sk}"/><ellipse cx="123.5" cy="82" rx="5" ry="8" fill="${sk}"/>`;
+  s+=`<ellipse cx="100" cy="78" rx="${lk.race==='orc'?26:24}" ry="28" fill="${sk}"/><path d="M100 50Q124 52 124 80Q122 102 100 106Q116 96 117 78Q116 58 100 50Z" fill="#000" opacity=".08"/>`;
+  s+=`<g${glow?` style="filter:drop-shadow(0 0 2px ${e})"`:''}><ellipse cx="91" cy="80" rx="4.4" ry="3.1" fill="#fff"/><ellipse cx="109" cy="80" rx="4.4" ry="3.1" fill="#fff"/><circle cx="91.5" cy="80.3" r="2.3" fill="${e}"/><circle cx="108.5" cy="80.3" r="2.3" fill="${e}"/></g>`;
+  s+=`<path d="M85 ${heavy?72:73.5}L96 ${heavy?75:74}M115 ${heavy?72:73.5}L104 ${heavy?75:74}" stroke="${hc}" stroke-width="${heavy?4:2.6}" stroke-linecap="round"/>`;
+  s+=`<path d="M100 83Q97 90 100.5 92" stroke="#000" stroke-opacity=".25" stroke-width="1.6" fill="none"/><path d="M94 98.5Q100 101.5 106 98.5" stroke="#5a2a20" stroke-opacity=".7" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  if(bd===1)s+=`<path d="M77 84Q78 106 100 109Q122 106 123 84Q119 100 100 102Q81 100 77 84Z" fill="${hc}" opacity=".35"/>`;
+  if(bd===2)s+=`<path d="M77 84Q79 112 100 115Q121 112 123 84Q118 97 108 96Q100 93 92 96Q82 97 77 84Z" fill="${hc}"/>`;
+  if(bd>=3)s+=`<path d="M76 82Q76 124 100 130Q124 124 124 82Q118 98 108 96Q100 93 92 96Q82 98 76 82Z" fill="${hc}"/>`;
+  if(bd===4)s+=`<g fill="${hc}"><ellipse cx="100" cy="134" rx="7" ry="6"/><ellipse cx="100" cy="144" rx="6" ry="5.5"/><ellipse cx="100" cy="153" rx="5" ry="5"/></g><g fill="#d9a441"><rect x="94" y="138" width="12" height="2.5"/><rect x="95" y="148" width="10" height="2.5"/></g>`;
+  if(bd>=2)s+=`<path d="M89 98Q100 91 111 98Q100 95.5 89 98Z" fill="${hc}"/><path d="M95 99.5Q100 101.5 105 99.5" stroke="#5a2a20" stroke-width="1.6" fill="none"/>`;
+  if(lk.race==='orc')s+=`<path d="M92.5 100L94.5 91.5L97 100ZM103 100L105.5 91.5L107.5 100Z" fill="#f4ecd8"/>`;
+  if(!hid){if([1,4,5,6].includes(hs))s+=`<path d="M75 80Q72 46 100 46Q128 46 125 80Q122 62 108 60Q96 66 84 62Q78 68 75 80Z" fill="${hc}"/>`;
+    if(hs===0)s+=`<path d="M86 56Q92 52 98 53" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if(hs===2)s+=`<path d="M75 80L72 56L82 60L84 42L94 54L100 36L106 54L116 42L118 60L128 56L125 80Q118 62 100 62Q82 62 75 80Z" fill="${hc}"/>`;
+    if(hs===3)s+=`<path d="M94 66Q91 40 100 26Q109 40 106 66Z" fill="${hc}"/>`;
+    if(hs===4)s+=`<path d="M75 78Q70 100 74 118L80 116Q77 98 79 80ZM125 78Q130 100 126 118L120 116Q123 98 121 80Z" fill="${hc}"/>`;
+    if(hs===5)s+=`<circle cx="100" cy="41" r="9" fill="${hc}"/><rect x="94" y="47" width="12" height="3" rx="1.5" fill="#d9a441"/>`;
+    if(hs===6)s+=`<g fill="${hc}">${[0,1,2,3].map(i=>`<ellipse cx="77" cy="${88+i*10}" rx="4.5" ry="5.5"/><ellipse cx="123" cy="${88+i*10}" rx="4.5" ry="5.5"/>`).join('')}</g>`}
+  if(H)s+=art(H);return s}
+function avSVG(lk,G,L,vb,portrait){const R=RACES[lk.race]||RACES.human,sk=R.skins[lk.skin]||R.skins[0],hc=(HC[lk.hc]||HC[0])[1];
+  const b=1+Math.min(L||1,60)/60*.16,bt=`translate(100 250) scale(${(R.sx*b).toFixed(3)} ${R.sy}) translate(-100 -250)`,ht=`translate(0 ${hdy(lk).toFixed(1)})`;
+  const two=G.weapon&&(G.weapon.art==='staff'||G.weapon.art==='bow'),hid=G.head&&G.head.art!=='circlet';
+  return `<svg viewBox="${vb||'0 0 200 262'}" aria-hidden="true">${portrait?'':'<ellipse cx="100" cy="251" rx="50" ry="7" fill="#000" opacity=".3"/>'}${G.cape?`<g transform="${bt}">${art(G.cape)}</g>`:''}
+  <g transform="${ht}">${!hid&&lk.hair===4?`<path d="M74 70Q68 118 80 134H120Q132 118 126 70Z" fill="${hc}"/>`:''}</g><g transform="${bt}">${body(sk,G,two)}</g><g transform="${ht}">${head(lk,R,sk,hc,G.head)}</g></svg>`}
+function crest(c){const ring='<circle cx="32" cy="32" r="30" style="fill:var(--pine2)" stroke="#e0b14a" stroke-width="2"/>';
+  const dg='<path d="M30 9l2-3 2 3v27h-4z" fill="#e3e8e4"/><rect x="25" y="36" width="14" height="4" rx="1.5" fill="#e0b14a"/><rect x="30" y="40" width="4" height="10" fill="#7a5330"/>';
+  const body={warrior:'<path d="M32 7l5 7v26h-10V14z" fill="#e3e8e4"/><path d="M32 7l5 7v26h-5z" fill="#a9b6af"/><rect x="20" y="40" width="24" height="5" rx="2" fill="#e0b14a"/><rect x="29.5" y="45" width="5" height="9" fill="#7a5330"/><circle cx="32" cy="57" r="3.6" fill="#e0b14a"/>',
+  paladin:'<path d="M32 9l18 6v15c0 12-8 20-18 25-10-5-18-13-18-25V15z" fill="#e3e8e4"/><path d="M32 9l18 6v15c0 12-8 20-18 25z" fill="#a9b6af"/><path d="M29 17h6v11h9v6h-9v14h-6V34h-9v-6h9z" fill="#e0b14a"/>',
+  ranger:'<path d="M23 9c17 9 17 37 0 46" fill="none" stroke="#c89b5c" stroke-width="5" stroke-linecap="round"/><line x1="23" y1="9" x2="23" y2="55" stroke="#e3e8e4" stroke-width="1.5"/><line x1="14" y1="32" x2="51" y2="32" stroke="#e3e8e4" stroke-width="2.5"/><path d="M54 32l-9-5v10z" fill="#e0b14a"/>',
+  rogue:`<g transform="rotate(35 32 32)">${dg}</g><g transform="rotate(-35 32 32)">${dg}</g>`,
+  mage:'<circle cx="32" cy="32" r="12" fill="#7ad0f0" opacity=".35"/><path d="M32 11L36 28L53 32L36 36L32 53L28 36L11 32L28 28Z" fill="#e3e8e4"/><circle cx="32" cy="32" r="5" fill="#e0b14a"/>',
+  druid:'<path d="M32 10Q52 22 46 42Q40 54 32 56Q24 54 18 42Q12 22 32 10Z" fill="#6fae5a"/><path d="M32 14V56M32 28L24 22M32 36L42 28M32 44L24 38" stroke="#e3e8e4" stroke-width="2" fill="none"/>'}[c]||'';
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${ring}${body}</svg>`}
+const CH={wood:['#8a5a2e','#6a4220','#a9a9a9'],iron:['#56616c','#3e4750','#c3ccd4'],gilded:['#7a1f2a','#5a1620','#e0b14a']};
+function chestSVG(t){const [a,b,c]=CH[t]||CH.wood;return `<svg viewBox="0 0 120 104" class="chest" aria-hidden="true"><g class="burst"><circle cx="60" cy="44" r="46" fill="#ffd66b" opacity=".25"/><circle cx="60" cy="44" r="28" fill="#ffe9a8" opacity=".55"/></g>
+  <rect x="10" y="46" width="100" height="52" rx="5" fill="${a}"/><rect x="10" y="46" width="100" height="8" fill="${b}"/><rect x="22" y="46" width="9" height="52" fill="${c}"/><rect x="89" y="46" width="9" height="52" fill="${c}"/><rect x="52" y="50" width="16" height="18" rx="3" fill="${c}"/><circle cx="60" cy="58" r="2.5" fill="#222"/>
+  <g class="lid"><path d="M10 48V34Q10 14 60 14Q110 14 110 34V48Z" fill="${b}"/><path d="M22 48V20h9v28ZM89 48V20h9v28Z" fill="${c}"/><path d="M18 26Q60 10 102 26" stroke="#fff" stroke-opacity=".2" stroke-width="3" fill="none"/></g></svg>`}
+const gem='<svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor" opacity=".25"/><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18 3-18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const COG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="3.4 2.5"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+
+/* ---------- exercise guides: animated side-view demos ---------- */
+// pose: [anchorJoint,x,y, shin,thigh,torso,upperArm,forearm, footAngle, rearThigh,rearShin] (degrees; limbs from straight down, torso from straight up, + = forward)
+const GUIDE={
+squat:{p:[['A',100,185,0,0,3,-35,165],['A',100,185,-35,80,40,-35,165]],eq:{bar:'S'},m:'Quads · glutes · core',s:['Bar across your upper back, feet shoulder-width, toes slightly out.','Brace your stomach, then sit your hips back and down until thighs are at least parallel.','Drive up through your whole foot, chest up, knees tracking over your toes.'],a:'Knees caving in or heels lifting off the floor.'},
+dead:{p:[['A',100,185,-20,70,70,0,0],['A',100,185,0,0,0,0,0]],eq:{bar:'W'},m:'Hamstrings · glutes · back · grip',s:['Bar over mid-foot, feet hip-width, hands just outside your legs.','Flat back, chest up, pull the slack out of the bar before it leaves the floor.','Push the floor away and stand tall. Lower by pushing your hips back first.'],a:'Rounding your lower back or yanking the bar off the floor.'},
+bench:{p:[['A',150,185,0,70,-90,180,180],['A',150,185,0,70,-90,60,180]],eq:{bar:'W',bench:[44,133,80]},m:'Chest · front shoulders · triceps',s:['Lie with eyes under the bar, feet planted, shoulder blades squeezed together.','Lower the bar under control to your lower chest, elbows about 45° from your sides.','Press up and slightly back to straight arms.'],a:'Bouncing off your chest or flaring elbows out to 90°. Use safety pins or a spotter when it gets heavy.'},
+ohp:{vb:'0 -22 200 222',p:[['A',100,185,0,0,0,30,175],['A',100,185,0,0,-3,175,180]],eq:{bar:'W'},m:'Shoulders · triceps · upper chest',s:['Bar on the front of your shoulders, grip just outside them, glutes squeezed.','Press straight up, tipping your head back slightly so the bar clears your chin.','Finish with the bar over your mid-foot and your head pushed through your arms.'],a:'Leaning way back to force the weight up.'},
+row:{p:[['A',100,185,-10,30,60,0,0],['A',100,185,-10,30,60,-70,0]],eq:{bar:'W'},m:'Upper back · lats · biceps',s:['Hinge to about 45°, back flat, bar hanging at arm’s length.','Pull the bar to your belly button, driving your elbows back.','Lower with control without standing up between reps.'],a:'Swinging the weight up with your hips.'},
+rdl:{p:[['A',100,185,-5,5,0,0,0],['A',100,185,-10,25,75,0,0]],eq:{bar:'W'},m:'Hamstrings · glutes',s:['Stand tall holding the bar at your thighs, knees soft.','Push your hips back and slide the bar down your legs until you feel a hamstring stretch.','Squeeze your glutes to stand back up.'],a:'Turning it into a squat, or rounding your back to reach lower.'},
+front:{p:[['A',100,185,0,0,3,100,-100],['A',100,185,-35,80,25,100,-100]],eq:{bar:'W'},m:'Quads · upper back · core',s:['Bar resting on the front of your shoulders, elbows high, fingertips under the bar.','Sit straight down, keeping your torso upright.','Drive up, leading with your elbows.'],a:'Dropping your elbows, which tips the bar forward.'},
+incdb:{p:[['A',150,185,0,80,-55,175,175],['A',150,185,0,80,-55,70,180]],eq:{db:1,incline:1},m:'Upper chest · shoulders · triceps',s:['Set the bench to 30–45°. Dumbbells at chest level, palms forward.','Press up and slightly together until your arms are straight.','Lower slowly until you feel a stretch across your chest.'],a:'A bench set too steep — it turns into a shoulder press.'},
+dbsp:{p:[['A',150,185,0,82,-3,60,180],['A',150,185,0,82,-3,175,180]],eq:{db:1,seat:1},m:'Shoulders · triceps',s:['Sit tall against an upright bench, dumbbells at ear height.','Press up until your arms are straight, dumbbells close but not clanging.','Lower back to ear height under control.'],a:'Arching your lower back off the pad.'},
+dbb:{p:[['A',150,185,0,70,-90,180,180],['A',150,185,0,70,-90,60,180]],eq:{db:1,bench:[44,133,80]},m:'Chest · shoulders · triceps',s:['Lie flat, dumbbells over your chest, shoulder blades pinched together.','Lower to the sides of your chest, elbows about 45° out.','Press back up, bringing the dumbbells toward each other.'],a:'Letting the dumbbells drift toward your face.'},
+dips:{p:[['W',120,100,-60,10,5,0,0],['W',120,100,-60,25,25,-65,15]],eq:{dipbar:1},m:'Chest · triceps · shoulders',s:['Support yourself on the bars with arms straight, shoulders pulled down.','Bend your elbows to lower until your upper arms are about parallel to the floor.','Press back up to straight arms.'],a:'Sinking too deep if your shoulders complain. The assisted dip machine is a fine start.'},
+lat:{front:1,p:[[8,8],[85,92]],eq:{db:1},m:'Side shoulders',s:['Stand with light dumbbells at your sides, a slight bend in your elbows.','Raise your arms out to the sides to shoulder height, leading with your elbows.','Lower slowly — the way down counts.'],a:'Swinging or shrugging. Go lighter than you think.'},
+fly:{front:1,p:[[72,82],[-14,-16]],eq:{cables:1},m:'Chest',s:['Stand between two high cables, a slight forward lean, a soft bend in your elbows.','Bring your hands together in front of you in a wide hugging arc.','Let your arms open back out slowly until you feel a stretch.'],a:'Bending your elbows into a press.'},
+tpd:{p:[['A',100,185,0,0,8,10,160],['A',100,185,0,0,8,10,5]],eq:{cable:[124,4]},m:'Triceps',s:['Face a high cable, elbows pinned to your sides.','Push the handle down until your arms are straight.','Let it rise to about chest height, keeping elbows still.'],a:'Elbows drifting forward, or leaning over the weight.'},
+pull:{vb:'0 0 200 230',ng:1,p:[['W',100,24,-25,10,0,180,180],['W',100,24,-30,20,-10,30,180]],eq:{pullbar:1},m:'Lats · upper back · biceps',s:['Hang from the bar, hands slightly wider than your shoulders.','Pull your chest toward the bar, driving your elbows down.','Lower all the way to a full hang.'],a:'Kipping or half reps. Use the assisted machine or a band until you can do 5 clean reps.'},
+pd:{p:[['P',100,140,10,85,-8,170,175],['P',100,140,10,85,-12,30,178]],eq:{seat:1,cable:[101,4]},m:'Lats · upper back · biceps',s:['Sit with thighs snug under the pad, hands slightly wider than shoulders.','Pull the bar to your upper chest, leaning back just a little.','Let it rise slowly until your arms are straight.'],a:'Pulling behind your neck or swinging your body.'},
+crow:{p:[['P',70,150,15,85,0,90,90],['P',70,150,15,85,-8,-40,80]],eq:{seat:1,cable:[194,98]},m:'Mid back · lats · biceps',s:['Sit tall, feet on the platform, knees slightly bent.','Pull the handle to your belly, squeezing your shoulder blades together.','Reach forward with control without rounding your back.'],a:'Rocking back and forth to move the weight.'},
+dbrow:{p:[['A',110,185,-5,25,80,0,0],['A',110,185,-5,25,80,-75,10]],eq:{db:1,bench:[128,150,62]},m:'Lats · upper back',s:['One knee and hand on a bench, back flat, dumbbell hanging straight down.','Pull the dumbbell toward your hip, elbow close to your body.','Lower until your arm is straight.'],a:'Twisting your torso to heave it up.'},
+face:{p:[['A',100,185,0,0,-5,90,90],['A',100,185,0,0,-8,-95,160]],eq:{cable:[196,48]},m:'Rear shoulders · upper back',s:['Set a rope at face height and grab it thumbs-back.','Pull toward your face, splitting the rope and driving elbows high and back.','Return slowly.'],a:'Too much weight, so you lean back instead of pulling.'},
+curl:{p:[['A',100,185,0,0,0,5,5],['A',100,185,0,0,0,10,165]],eq:{db:1},m:'Biceps',s:['Stand tall, dumbbells at your sides, palms forward.','Curl up, keeping your elbows pinned to your sides.','Lower all the way down slowly.'],a:'Swinging your body to get the weight up.'},
+ham:{p:[['A',100,185,0,0,0,5,5],['A',100,185,0,0,0,10,165]],eq:{db:1},m:'Biceps · forearms',s:['Hold dumbbells with palms facing your body.','Curl up, palms still facing in, elbows still.','Lower fully.'],a:'Swinging.'},
+lp:{p:[['P',62,140,60,150,-50,30,60],['P',62,140,125,128,-50,30,60]],eq:{incline:1,sled:1},m:'Quads · glutes',s:['Sit with your back flat on the pad, feet shoulder-width on the platform.','Release the safeties and lower until your knees reach about 90°.','Press back up without slamming your knees straight.'],a:'Your lower back curling off the pad at the bottom.'},
+lc:{p:[['P',100,120,-90,-90,90,100,10],['P',100,120,150,-90,90,100,10]],eq:{bench:[62,126,112],roller:1},m:'Hamstrings',s:['Lie face down, pad just above your heels, knees just past the bench edge.','Curl your heels toward your glutes.','Lower slowly.'],a:'Lifting your hips off the bench.'},
+le:{p:[['P',95,125,0,90,-5,10,60],['P',95,125,85,90,-5,10,60]],eq:{seat:1,roller:1},m:'Quads',s:['Sit with your back against the pad, roller on your lower shins.','Straighten your legs fully and squeeze.','Lower with control.'],a:'Kicking the weight up with momentum.'},
+bss:{p:[['A',135,185,-5,15,5,0,0,0,-20,-95],['A',135,185,-20,60,12,0,0,0,0,-120]],eq:{db:1,rear:1},m:'Quads · glutes',s:['Stand a long stride in front of a bench, top of your rear foot resting on it.','Lower straight down until your front thigh is about parallel.','Drive up through your front heel.'],a:'Standing too close to the bench, so your front knee folds far past your toes.'},
+hip:{p:[['A',150,185,-10,120,-65,90,90],['A',150,185,0,90,-90,90,90]],eq:{bar:'P',bench:[26,147,44]},m:'Glutes · hamstrings',s:['Upper back against a bench, padded bar across your hips, feet flat.','Drive through your heels until your body is flat like a table.','Squeeze your glutes at the top, then lower.'],a:'Arching your lower back instead of using your glutes. Tuck your chin.'},
+calf:{p:[['T',115,178,0,0,0,0,0,0],['T',115,178,0,0,0,0,0,38]],eq:{db:1,step:1},m:'Calves',s:['Balls of your feet on a step or plate, heels hanging off.','Rise as high as you can onto your toes.','Lower slowly until your heels drop below the step.'],a:'Bouncing at the bottom.'},
+lunge:{p:[['A',130,185,-3,5,0,0,0,0,-5,3],['A',130,185,-10,85,5,0,0,0,5,-85]],eq:{db:1},m:'Quads · glutes',s:['Stand tall holding dumbbells.','Step forward and lower until both knees are about 90°.','Push through your front foot and step straight into the next lunge.'],a:'Letting your back knee slam the floor.'},
+goblet:{p:[['A',100,185,0,0,3,15,175],['A',100,185,-35,80,30,30,175]],eq:{db:1},m:'Quads · glutes · core',s:['Hold one dumbbell upright against your chest.','Squat down between your knees, chest up, elbows inside your knees.','Stand up through your whole foot.'],a:'Letting the weight pull your chest forward.'},
+kb:{p:[['A',100,185,-15,55,70,-20,-20],['A',100,185,0,0,-3,90,90]],eq:{kb:1},m:'Glutes · hamstrings · core',s:['Bell a foot in front of you. Hinge and hike it back between your legs.','Snap your hips forward so it floats to chest height — arms only guide it.','Let it swing back and hinge into the next rep.'],a:'Squatting it up or lifting with your arms.'},
+farmer:{p:[['P',100,103,15,20,0,0,0,0,-20,-15],['P',100,103,-15,-20,0,0,0,0,20,15]],eq:{db:1},m:'Grip · traps · core',s:['Pick up heavy dumbbells, stand tall, shoulders back.','Walk with short, steady steps.','Set them down with a flat back.'],a:'Leaning to one side.'},
+plank:{p:[['E',165,182,-85,-85,80,0,90,80],['E',165,182,-84,-84,78,0,90,80]],eq:{},m:'Core',s:['Forearms on the floor, elbows under your shoulders.','Make one straight line from head to heels and squeeze your glutes.','Breathe and hold for time.'],a:'Hips sagging or piking up.'},
+hlr:{vb:'0 0 200 230',ng:1,p:[['W',100,24,0,0,0,180,180],['W',100,24,90,90,0,180,180]],eq:{pullbar:1},m:'Lower abs · grip',s:['Hang from a bar with your shoulders engaged.','Raise your legs to hip height — or knees to chest while you build up.','Lower slowly without swinging.'],a:'Using momentum.'},
+bwsquat:{p:[['A',100,185,0,0,3,80,85],['A',100,185,-35,80,35,95,90]],eq:{},m:'Quads · glutes',s:['Feet shoulder-width, arms out in front for balance.','Sit back and down until thighs are about parallel, chest up.','Stand up through your whole foot.'],a:'Heels lifting or knees caving in.'},
+pushup:{p:[['W',150,184,-78,-78,78,0,0,80],['W',150,184,-84,-84,84,-50,28,80]],eq:{},m:'Chest · shoulders · triceps',s:['Hands just wider than shoulders, body straight from head to heels.','Lower your chest toward the floor, elbows about 45° from your body.','Push the floor away back to straight arms. Too hard? Do them with hands on a table or wall.'],a:'Hips sagging or piking up.'},
+pike:{p:[['W',150,184,-35,-35,140,0,0,60],['W',150,184,-38,-38,155,-45,10,60]],eq:{},m:'Shoulders · triceps',s:['Start in a push-up, then walk your feet in so your hips point up like an upside-down V.','Bend your elbows to lower the top of your head toward the floor between your hands.','Press back up.'],a:'Letting your hips drop — keep them high so your shoulders do the work.'},
+doorrow:{p:[['A',85,185,20,20,-22,70,70],['A',85,185,20,20,-22,-25,95]],eq:{door:1},m:'Upper back · lats · biceps',s:['Hold both sides of a sturdy door frame (or a towel looped around a closed door handle), feet close to the door.','Lean back with straight arms and a straight body.','Pull your chest to your hands, squeezing your shoulder blades, then lower slowly.'],a:'Using a door that can swing or a handle that can slip. Test it first.'},
+superman:{p:[['P',90,178,-90,-90,90,95,95],['P',90,178,-78,-80,72,110,110]],eq:{},m:'Lower back · glutes · upper back',s:['Lie face down, arms stretched out in front.','Lift your arms, chest and legs a few inches off the floor and hold.','Lower gently and repeat.'],a:'Cranking your neck up — keep your eyes on the floor.'},
+glutebr:{p:[['A',140,185,-15,135,-95,90,90,0],['A',140,185,-15,100,-121,90,90,0]],eq:{},m:'Glutes · hamstrings',s:['Lie on your back, knees bent, feet flat and close to your hips.','Squeeze your glutes and lift your hips until your body is a straight line from knees to shoulders.','Hold a second at the top, then lower.'],a:'Arching your lower back instead of squeezing your glutes.'},
+wallsit:{p:[['A',125,185,0,90,0,80,80],['A',125,185,0,88,0,80,80]],eq:{wall:1},m:'Quads',s:['Back flat against a wall, feet about two feet out.','Slide down until your knees are about 90°.','Hold for time and breathe.'],a:'Letting your knees go past your toes — walk your feet out further.'},
+squatjump:{p:[['A',100,185,-35,80,40,-20,10],['A',100,165,0,0,0,170,170]],eq:{},m:'Legs · conditioning',s:['Squat down with your arms back.','Jump up explosively, swinging your arms overhead.','Land softly with bent knees and go straight into the next one.'],a:'Landing stiff-legged. Swap for fast bodyweight squats if your joints complain.'},
+legraise:{p:[['P',110,180,90,90,-90,90,90],['P',110,180,180,180,-90,90,90]],eq:{},m:'Lower abs',s:['Lie on your back, hands under your hips, legs straight.','Raise your legs to vertical without bending your knees much.','Lower slowly, stopping just above the floor.'],a:'Your lower back arching off the floor.'},
+crunchex:{p:[['A',150,185,-15,135,-95,60,60],['A',150,185,-15,135,-65,60,60]],eq:{},m:'Abs',s:['Lie on your back, knees bent, hands across your chest.','Curl your shoulders off the floor by tightening your stomach.','Lower slowly.'],a:'Pulling on your neck.'},
+cc:{p:[['K',110,180,-90,0,15,160,-30,180],['K',110,180,-90,0,75,160,-30,180]],eq:{cable:[140,4]},m:'Abs',s:['Kneel facing a high cable, rope held beside your head.','Crunch down, curling your ribs toward your hips.','Return slowly, keeping your hips still.'],a:'Pulling with your arms or sitting back on your heels.'}};
+Object.assign(GUIDE,{chairdip:{...GUIDE.dips,noAnim:1,m:'Triceps · chest · shoulders',a:'Letting your shoulders creep up toward your ears, or going deeper than feels comfortable.',s:['Hands on the edge of a sturdy chair behind you, legs out in front.','Bend your elbows to lower your hips toward the floor.','Press back up. Bend your knees to make it easier.']},
+packcurl:{...GUIDE.curl,m:'Biceps',s:['Load a backpack with books and hold it by the top handle or straps.','Curl it up, keeping your elbows at your sides.','Lower slowly.'],a:'Swinging the bag.'},
+bwlunge:{...GUIDE.lunge,eq:{},m:'Quads · glutes',s:['Stand tall, hands on hips.','Step one foot back and lower until both knees are about 90°.','Push through your front foot to stand. Alternate legs.'],a:'Your front knee caving inward.'},
+splitsq:{...GUIDE.lunge,eq:{},s:['Take a long stride stance, back heel up.','Lower straight down until your back knee nearly touches the floor.','Push back up without moving your feet.'],a:'Leaning far forward.'},
+calfbw:{...GUIDE.calf,eq:{step:1},m:'Calves',s:['Stand on one foot on a step, hand on the wall for balance.','Rise as high as you can on your toes.','Lower slowly below the step.'],a:'Bouncing.'},
+slbridge:{...GUIDE.glutebr,m:'Glutes · hamstrings',s:['Set up like a glute bridge, then lift one foot off the floor.','Drive through the planted heel to lift your hips.','Do all reps, then switch sides.'],a:'Hips tilting to one side.'},
+ytw:{...GUIDE.lat,eq:{},m:'Upper back · rear shoulders',s:['Lie face down (or hinge forward standing), thumbs up.','Raise your arms in a Y, then a T, then a W shape, a few seconds each.','That\u2019s one rep. Keep it slow and light.'],a:'Shrugging your shoulders up to your ears.'},
+hplank:GUIDE.plank});
+const rad=d=>d*Math.PI/180,sn=d=>Math.sin(rad(d)),cs=d=>Math.cos(rad(d));
+function geo(p){const [a,x,y,s,th,t,u,f,fa=0,th2,s2]=p,A={x:0,y:0},K={x:-42*sn(s),y:-42*cs(s)},P={x:K.x-42*sn(th),y:K.y-42*cs(th)},S={x:P.x+52*sn(t),y:P.y-52*cs(t)},
+  H={x:S.x+17*sn(t),y:S.y-17*cs(t)},E={x:S.x+30*sn(u),y:S.y+30*cs(u)},W={x:E.x+28*sn(f),y:E.y+28*cs(f)},T={x:14*cs(fa),y:14*sn(fa)},g={A,K,P,S,H,E,W,T,t};
+  if(th2!==undefined){g.K2={x:P.x+42*sn(th2),y:P.y+42*cs(th2)};g.A2={x:g.K2.x+42*sn(s2),y:g.K2.y+42*cs(s2)};g.T2={x:g.A2.x+14,y:g.A2.y}}
+  const dx=x-g[a].x,dy=y-g[a].y;for(const k in g)if(g[k]&&g[k].x!==undefined){g[k]={x:g[k].x+dx,y:g[k].y+dy}}return g}
+const pt=q=>q.x.toFixed(1)+' '+q.y.toFixed(1);
+function sideFig(G,p,cls){const g=geo(p),e=G.eq;let s='',held='';
+  if(e.bench){const [x,y,w]=e.bench;s+=`<rect x="${x}" y="${y}" width="${w}" height="7" rx="2" class="eqf"/><path d="M${x+6} ${y+7}V186M${x+w-6} ${y+7}V186" class="eqs"/>`}
+  const d={x:sn(g.t),y:-cs(g.t)},n={x:-cs(g.t),y:-sn(g.t)};
+  if(e.incline){const a={x:g.P.x+n.x*8-d.x*8,y:g.P.y+n.y*8-d.y*8},b={x:g.S.x+n.x*8+d.x*4,y:g.S.y+n.y*8+d.y*4};s+=`<path d="M${pt(a)}L${pt(b)}" class="eqs" style="stroke-width:8"/><path d="M${pt(a)}L${a.x.toFixed(1)} 186" class="eqs"/>`}
+  if(e.seat)s+=`<rect x="${(g.P.x-22).toFixed(1)}" y="${(g.P.y+5).toFixed(1)}" width="40" height="7" rx="2" class="eqf"/><path d="M${(g.P.x-2).toFixed(1)} ${(g.P.y+12).toFixed(1)}V186" class="eqs"/>`;
+  if(e.rear&&g.A2)s+=`<rect x="${(g.A2.x-26).toFixed(1)}" y="${(g.A2.y+5).toFixed(1)}" width="36" height="${(181-g.A2.y).toFixed(1)}" rx="2" class="eqf"/>`;
+  if(e.step)s+=`<rect x="${(g.T.x-30).toFixed(1)}" y="${(g.T.y+4).toFixed(1)}" width="38" height="${(182-g.T.y).toFixed(1)}" rx="2" class="eqf"/>`;
+  if(e.door)s+=`<path d="M${(g.W.x+6).toFixed(1)} 20V186" class="eqs" style="stroke-width:6"/>`;
+  if(e.wall)s+=`<path d="M${(g.S.x-9).toFixed(1)} 20V186" class="eqs" style="stroke-width:6"/>`;
+  if(e.pullbar)s+=`<path d="M${(g.W.x-45).toFixed(1)} ${g.W.y.toFixed(1)}H${(g.W.x+45).toFixed(1)}" class="eqs"/>`;
+  if(e.dipbar)s+=`<path d="M${(g.W.x-28).toFixed(1)} ${(g.W.y+4).toFixed(1)}H${(g.W.x+22).toFixed(1)}M${(g.W.x+10).toFixed(1)} ${(g.W.y+4).toFixed(1)}V186" class="eqs"/>`;
+  if(e.cable){const [x,y]=e.cable;s+=`<circle cx="${x}" cy="${y}" r="5" class="eqf"/><path d="M${x} ${y}L${pt(g.W)}" class="cab"/>`}
+  if(e.sled){const L={x:g.A.x-g.P.x,y:g.A.y-g.P.y},m=Math.hypot(L.x,L.y),u={x:L.x/m,y:L.y/m},c={x:g.A.x+u.x*6,y:g.A.y+u.y*6};s+=`<path d="M${pt({x:c.x-u.y*26,y:c.y+u.x*26})}L${pt({x:c.x+u.y*26,y:c.y-u.x*26})}" class="eqs" style="stroke-width:6"/>`}
+  if(g.K2)s+=`<path d="M${pt(g.P)}L${pt(g.K2)}L${pt(g.A2)}L${pt(g.T2)}" class="lb back"/>`;
+  if(e.bar==='S')s+=`<circle cx="${(g.S.x+n.x*10-d.x*2).toFixed(1)}" cy="${(g.S.y+n.y*10-d.y*2).toFixed(1)}" r="13" class="pl"/>`;
+  s+=`<path d="M${pt(g.P)}L${pt(g.K)}L${pt(g.A)}L${pt(g.T)}" class="lb"/><path d="M${pt(g.P)}L${pt(g.S)}" class="lb"/><circle cx="${g.H.x.toFixed(1)}" cy="${g.H.y.toFixed(1)}" r="10" class="hd"/>`;
+  if(e.bar==='W')s+=`<circle cx="${g.W.x.toFixed(1)}" cy="${g.W.y.toFixed(1)}" r="13" class="pl"/><circle cx="${g.W.x.toFixed(1)}" cy="${g.W.y.toFixed(1)}" r="3" class="hub"/>`;
+  if(e.bar==='P')s+=`<circle cx="${g.P.x.toFixed(1)}" cy="${(g.P.y-14).toFixed(1)}" r="13" class="pl"/>`;
+  if(e.roller)s+=`<circle cx="${g.A.x.toFixed(1)}" cy="${(g.A.y+(G===GUIDE.lc?-7:7)).toFixed(1)}" r="6" class="eqf"/>`;
+  if(e.db)held=`<rect x="${(g.W.x-9).toFixed(1)}" y="${(g.W.y-4).toFixed(1)}" width="18" height="8" rx="3" class="pl"/>`;
+  if(e.kb)held=`<circle cx="${g.W.x.toFixed(1)}" cy="${(g.W.y+9).toFixed(1)}" r="10" class="pl"/><path d="M${(g.W.x-5).toFixed(1)} ${(g.W.y+2).toFixed(1)}Q${g.W.x.toFixed(1)} ${(g.W.y-6).toFixed(1)} ${(g.W.x+5).toFixed(1)} ${(g.W.y+2).toFixed(1)}" class="eqs" style="stroke-width:3"/>`;
+  s+=`<path d="M${pt(g.S)}L${pt(g.E)}L${pt(g.W)}" class="lb"/>`+held;
+  return `<g class="${cls||''}">${s}</g>`}
+function frontFig(G,p,cls){const [a,b]=p,e=G.eq;let s=`<path d="M93 101L90 183M107 101L110 183" class="lb"/><path d="M84 50H116L109 101H91Z" class="hd"/><circle cx="100" cy="31" r="11" class="hd"/>`;
+  [-1,1].forEach(k=>{const S={x:100+16*k,y:52},E={x:S.x+k*30*sn(a),y:S.y+30*cs(a)},W={x:E.x+k*28*sn(b),y:E.y+28*cs(b)};
+    if(e.cables)s+=`<circle cx="${100+86*k}" cy="20" r="5" class="eqf"/><path d="M${100+86*k} 20L${pt(W)}" class="cab"/>`;
+    s+=`<path d="M${pt(S)}L${pt(E)}L${pt(W)}" class="lb"/>`;if(e.db)s+=`<rect x="${(W.x-4).toFixed(1)}" y="${(W.y-9).toFixed(1)}" width="8" height="18" rx="3" class="pl"/>`});
+  return `<g class="${cls||''}">${s}</g>`}
+const lerpP=(a,b,k)=>a.map((v,i)=>typeof v==='number'?v+(b[i]-v)*k:v);
+function figMarkup(id,k,ghost){const G=GUIDE[id];if(!G)return'';const f=G.front?frontFig:sideFig;
+  return `${G.ng?'':'<path d="M0 186H200" class="gl"/>'}${ghost?f(G,G.p[0],'ghost'):''}${f(G,lerpP(G.p[0],G.p[1],k))}`}
+let demoEls=[];const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scanDemos(){demoEls=[...document.querySelectorAll('svg[data-demo]')];document.querySelectorAll('svg[data-still]').forEach(el=>{el.innerHTML=figMarkup(el.dataset.still,1,true)})}
+function loop(ts){const ph=(ts%2800)/2800,tri=ph<.5?ph*2:2-ph*2,c=Math.min(1,Math.max(0,(tri-.12)/.76)),k=RM?1:c*c*(3-2*c);
+  for(const el of demoEls)if(el.isConnected)el.innerHTML=figMarkup(el.dataset.demo,k,RM);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+const vbOf=id=>GUIDE[id]?.vb||'0 0 200 200';
+const ytLink=id=>`https://www.youtube.com/results?search_query=${encodeURIComponent(EX[id].n.replace(/ \(.*\)/,'')+' exercise proper form')}`;
+
+/* ---------- state & saving ---------- */
+const KEY='ironbound-save-v1';
+let S=null,dbDoc=null,saveT=null,writing=Promise.resolve();
+try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
+function migrate(){if(!S||!S.hero)return;const h=S.hero;
+  if(!h.goal)h.goal={warrior:'strength',paladin:'muscle',ranger:'lean'}[h.cls]||'muscle';
+  if(!h.look)h.look={race:'human',skin:1,hair:1,hc:1,beard:h.cls==='warrior'?3:0,eye:0};
+  if(!S.program?.length)S.program=buildProgram(h.goal,h.days,h.exp);S.next=S.next||0;S.xp=S.xp||0;S.logs=S.logs||[];S.inv=S.inv||[];S.gear=S.gear||{};S.chests=S.chests||[];S.weekChest=S.weekChest||{};S.gold=S.gold||0;S.bounty=S.bounty||{};S.shop=S.shop||{};S.side=S.side||[];S.tavern=S.tavern||{};S.treats=S.treats||0;S.feasts=S.feasts||0;S.petData=S.petData||{};S.boss=S.boss||{};S.reroll=S.reroll||{};S.recovery=!!S.recovery;if(!Array.isArray(S.avoid))S.avoid=S.recovery?['hip']:[];S.weights=S.weights||[];S.ach=S.ach||{};
+  if(!h.model)h.model=DEFM[h.cls]||'Knight';S.pets=S.pets||{};if(h.cls==='ranger'&&!S.pets.wolf){S.pets.wolf=today();if(S.pet===undefined)S.pet='wolf'}
+  if(!S.kit){S.kit=1;giveKit(h.cls,true);for(let i=0;i<Math.min(S.logs.length,5);i++)S.chests.push('wood')}}
+migrate();
+const U=()=>S?.hero?.units||'lb';
+const incU=id=>U()==='kg'?EX[id].inc/2:EX[id].inc;
+function setSync(t){const el=$('#sync');if(el)el.textContent=t}
+function save(){S.saved=Date.now();if(G_me&&!S.uid)S.uid=G_me;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushCloud,700);guildSoon()}
+function pushCloud(){if(!dbDoc||!S)return;const body={json:JSON.stringify(S),saved:S.saved};
+  writing=writing.then(()=>dbDoc.set(body)).then(()=>setSync('Saved to your account')).catch(()=>setSync('Saved on this device only'))}
+function applyTheme(){const t=THEMES[S?.theme]||THEMES.pine,st=document.documentElement.style,cl=document.documentElement.classList;
+  st.setProperty('--pine',t[1]);st.setProperty('--pine2',t[2]);st.setProperty('--bg',`light-dark(${t[3]},${t[4]})`);
+  cl.toggle('mlight',S?.mode==='light');cl.toggle('mdark',S?.mode==='dark')}
+
+/* ---------- derived stats ---------- */
+function bests(logs){const b={};logs.forEach(l=>l.ex.forEach(e=>e.sets.forEach(s=>{if(s.w>0&&s.r>0){const v=e1(s.w,s.r);const o=b[e.id]||(b[e.id]={e1:0,w:0,set:null});if(v>o.e1){o.e1=v;o.set=s;o.date=l.date}if(s.w>o.w)o.w=s.w}})));return b}
+const volume=logs=>logs.reduce((a,l)=>a+l.ex.reduce((b,e)=>EX[e.id]?.t==='core'?b:b+e.sets.reduce((c,s)=>c+s.w*s.r,0),0),0);
+function weekKey(s){const d=parseD(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}
+function activeByWeek(){const ds=new Set();S.logs.forEach(l=>ds.add(l.date));Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin())ds.add(d)});(S.side||[]).forEach(x=>ds.add(x.d));Object.entries(S.tavern||{}).forEach(([d,t])=>{if(t.pt||t.rest)ds.add(d)});
+  const c={};ds.forEach(d=>{const k=weekKey(d);c[k]=(c[k]||0)+1});return c}
+function weekProg(){return S.recovery?activeByWeek():weekCounts()}
+function weekCounts(){const c={},gym=new Set();S.logs.forEach(l=>{const k=weekKey(l.date);c[k]=(c[k]||0)+1;gym.add(l.date)});
+  const wd={};Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin()&&!gym.has(d)){const k=weekKey(d);wd[k]=(wd[k]||0)+1}});
+  Object.entries(wd).forEach(([k,n])=>c[k]=(c[k]||0)+Math.min(n,WALK.wk));return c}
+/* ---------- travel log: walks count toward progress ---------- */
+const WALK={cap:120,min:30,minSync:70,wk:2,spm:100};  // rewarded minutes per day, minutes that make a walk day, walk days per week that count, steps per minute
+function walkDays(){const o={};(S.walks||[]).forEach(w=>o[w.d]=(o[w.d]||0)+w.m);return o}
+function walkCredit(d){return(S.walks||[]).filter(w=>w.d===d).reduce((a,w)=>a+(w.c||0),0)}
+function vWalk(){const d=today(),wd=walkDays(),m=wd[d]||0,cr=walkCredit(d),wk=weekKey(today()),days=[...Array(7)].map((_,i)=>{const x=parseD(wk);x.setDate(x.getDate()+i);return ymd(x)}),
+  tot=days.reduce((a,x)=>a+(wd[x]||0),0),mx=Math.max(60,...days.map(x=>wd[x]||0)),gymDays=new Set(S.logs.map(l=>l.date)),mn=wMin(),
+  counted=Math.min(WALK.wk,days.filter(x=>(wd[x]||0)>=mn&&!gymDays.has(x)).length),last=(S.walks||[]).filter(w=>w.d===d&&w.src!=='hc').slice(-1)[0],u=S.walkUnit==='steps',sync=NATIVE&&S.stepSync;
+  const hc=(S.walks||[]).find(w=>w.d===d&&w.src==='hc'),st=hc?.steps||0,ago=S.stepAt?Math.round((Date.now()-S.stepAt)/6e4):null;
+  const head=`<section class="card road"><div class="row" style="justify-content:space-between;align-items:start"><p class="kick">The King’s Road · ${sync?'steps sync from your phone':'walks count'}</p><!--MV--></div><h2>Travel log</h2>`;
+  const meter=`<div class="gwk"><i style="width:${Math.min(100,cr/WALK.cap*100).toFixed(0)}%"></i></div><p class="small mute" style="margin:2px 0 10px">${cr>=WALK.cap?'Daily rewards maxed. Extra walking still shows in your log.':sync?`${num((WALK.cap-cr)*WALK.spm)} rewarded steps left today`:`${WALK.cap-cr} rewarded minutes left today`}</p>`;
+  const bars=`<div class="wbars" aria-label="${sync?'Steps':'Minutes walked'} this week">${days.map(x=>`<div><i style="height:${((wd[x]||0)/mx*100).toFixed(0)}%" class="${(wd[x]||0)>=mn?'on':''}"></i><span>${'MTWTFSS'[days.indexOf(x)]}</span></div>`).join('')}</div>`;
+  if(sync)return head+`<p class="small mute" style="margin:4px 0 10px">Your phone counts your steps and Ironbound collects them. Every 100 steps gives +1 XP, every 500 gives ${COIN} 1, every 200 deals 1 boss damage (up to ${num(WALK.cap*WALK.spm)} rewarded steps a day). A day with ${num(mn*WALK.spm)}+ steps counts toward your weekly goal, up to ${WALK.wk} days a week.</p>
+  <div class="wtoday"><b>${num(st)}</b><span>steps today${st>=mn*WALK.spm?' · <span class="tg up">walk day</span>':''}</span></div>${meter}
+  <div class="row" style="gap:6px"><button class="btn" data-act="stepsync">Collect steps</button><span class="small mute">${ago===null?'Not collected yet':ago<1?'Collected just now':`Collected ${ago} min ago`}</span></div>
+  ${bars}<p class="small mute" style="margin:6px 0 0">${num(tot*WALK.spm)} steps this week · ${counted} of ${WALK.wk} walk days counted toward your goal · <button class="lnkbtn" data-act="stepoff">Turn off step sync</button></p></section>`;
+  return head+`<p class="small mute" style="margin:4px 0 10px">Walking to class, work or anywhere counts. Each minute gives +1 XP, every 5 minutes ${COIN} 1, and every 2 minutes 1 boss damage (up to ${WALK.cap} rewarded minutes a day). A day with ${mn}+ minutes counts toward your weekly goal, up to ${WALK.wk} days a week${S.recovery?', and as an active day in recovery mode':''}.</p>
+  ${NATIVE?`<div class="bt" style="margin-bottom:10px"><div><b>Count steps automatically</b><div class="small mute">Let Ironbound read today’s steps from Health Connect on this phone. Manual logging switches off so nothing counts twice.</div></div><button class="btn gold" data-act="stepconnect">Connect</button></div>`:''}
+  <div class="wtoday"><b>${m}</b><span>minute${m===1?'':'s'} today${m?` · about ${num(m*WALK.spm)} steps`:''}${m>=mn?' · <span class="tg up">walk day</span>':''}</span></div>${meter}
+  <div class="row" style="gap:6px">${[10,20,40].map(n=>`<button class="ghost" data-act="walk" data-v="${n}">+${n} min</button>`).join('')}</div>
+  <div class="row" style="gap:6px;margin-top:8px"><input id="walkN" type="number" inputmode="numeric" min="1" max="${u?60000:600}" placeholder="${u?'Steps':'Minutes'}" aria-label="${u?'Steps':'Minutes walked'}" style="flex:1;min-width:80px;width:80px">
+  <div class="seg sm"><button class="${u?'':'on'}" data-act="walkunit" data-v="min">Min</button><button class="${u?'on':''}" data-act="walkunit" data-v="steps">Steps</button></div><button class="btn" data-act="walk">Log</button></div>
+  ${bars}<p class="small mute" style="margin:6px 0 0">${tot} min this week · ${counted} of ${WALK.wk} walk days counted toward your goal${last?` · <button class="lnkbtn" data-act="walkundo">Undo last (${last.m} min)</button>`:''}</p></section>`}
+/* ---------- step sync (Android app only: Health Connect via native.js) ---------- */
+const wMin=()=>S?.stepSync?WALK.minSync:WALK.min;
+let stepBusy=false;
+async function stepSync(quiet){if(!NATIVE||!S?.stepSync||stepBusy||!window.IBNative?.steps)return;stepBusy=true;
+  try{const r=await IBNative.steps(7),since=S.stepSince||today();let xpT=0,goldT=0,newSteps=0;S.walks=S.walks||[];
+    for(const [d,raw] of Object.entries(r.days||{})){if(d<since||d>today())continue;const stp=Math.max(0,Math.min(100000,Math.round(Number(raw)||0)));
+      let w=S.walks.find(x=>x.d===d&&x.src==='hc');if(!w){w={d,m:0,c:0,x:0,g:0,src:'hc',steps:0};S.walks.push(w)}
+      if(stp<=w.steps)continue;newSteps+=stp-w.steps;w.steps=stp;const m=Math.floor(stp/WALK.spm),add=m-w.m;w.m=m;if(add<=0)continue;
+      const prev=walkCredit(d),c=Math.max(0,Math.min(add,WALK.cap-prev));if(!c)continue;w.c+=c;xpT+=c;goldT+=Math.floor((prev+c)/5)-Math.floor(prev/5)}
+    S.stepAt=Date.now();
+    if(xpT)grant(xpT,goldT,`${num(newSteps)} new steps collected`);else{save();if(!quiet)toast(newSteps?`${num(newSteps)} new steps collected. Today’s step rewards are maxed.`:'No new steps since last time.')}
+    if(r.skipped&&!quiet)toast(`Steps from ${esc(r.skipped)} weren’t counted. Only steps your phone or a fitness tracker recorded count.`);
+    keep(render)}catch(e){if(!quiet)toast('Couldn’t read your steps. Check Health Connect permissions in Settings.')}finally{stepBusy=false}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>stepSync(true),600)});
+addEventListener('ib-update',e=>{const v=esc(String(e.detail?.version||'')),n=esc(String(e.detail?.notes||''));const t=$('#toast');t.innerHTML=`<b>Update ${v} downloaded.</b> ${n?n+' ':''}It installs next time you leave the app. <button class="lnkbtn" data-act="ibapply">Restart now</button>`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,9000)});
+
+function streak(){const c=weekProg(),g=S.hero.days;const d=parseD(weekKey(today()));if((c[ymd(d)]||0)<g)d.setDate(d.getDate()-7);let n=0;while((c[ymd(d)]||0)>=g){n++;d.setDate(d.getDate()-7)}return n}
+function lastFor(id){for(let i=S.logs.length-1;i>=0;i--){const e=S.logs[i].ex.find(x=>x.id===id);if(e&&e.sets.length)return e}return null}
+function sugg(id,lo,hi){const last=lastFor(id);if(!last)return{w:'',last:null};const top=Math.max(...last.sets.map(s=>s.w));
+  const all=last.sets.every(s=>s.r>=hi);return{w:all&&EX[id].inc?top+incU(id):top,up:all&&EX[id].inc>0,last}}
+function slot(id,goal,exp){const e=EX[id],g=GOALS[goal]||GOALS.muscle;let [s,lo,hi]=/seconds/.test(e.n)?[3,30,60]:(e.t==='core'||e.t==='cond')?[3,12,20]:e.big?g.big:g.acc;
+  if(e.big&&exp==='new')s=Math.max(3,s-1);return{id,s,lo,hi}}
+function buildProgram(goal,days,exp){const p=days<=3?['Full Body A','Full Body B']:days===4?['Upper A','Lower A','Upper B','Lower B']:['Push','Pull','Legs'];
+  return p.map(name=>({name,slots:DAYS[name].concat(goal==='lean'?['kb']:[]).map(id=>slot(id,goal,exp))}))}
+
+/* ---------- guild: shared hero cards at guild/<id>, everything from other players validated ---------- */
+let G_state='wait',G_col=null,G_me=null,G_list=null,G_meta=null,G_isOwner=false,G_err='',G_ro=false,G_last='',G_pic='',G_t=null,G_w=Promise.resolve();
+const GNEED=2,GDEF='The Ironbound Guild';
+const isLeader=()=>G_isOwner||(!!G_me&&G_meta?.leader===G_me);
+const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+const okHex=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:null;
+const okStr=(s,n)=>typeof s==='string'?s.slice(0,n):'';
+const okN=(v,max)=>typeof v==='number'&&isFinite(v)&&v>=0?Math.min(Math.round(v),max):0;
+const okDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s:'';
+function okGear(i,slot){if(!i||typeof i!=='object'||!SLOT[slot].a.includes(i.art)||!RORD.includes(i.r))return null;return{art:i.art,r:i.r,t:okHex(i.t)||TRIM[i.r]}}
+function cleanMember(id,d){if(!d||typeof d!=='object'||d.v!==1)return null;const dye={};
+  if(d.dye&&typeof d.dye==='object')for(const k of ['cloak','main','trim']){const c=okHex(d.dye[k]);if(c)dye[k]=c}
+  const cheers={};if(d.cheers&&typeof d.cheers==='object')for(const [k,v] of Object.entries(d.cheers).slice(0,60))if(okDate(v))cheers[k]=v;
+  const b=d.boss&&typeof d.boss==='object'?d.boss:{},last=d.last&&typeof d.last==='object'&&okDate(d.last.d)?{d:d.last.d,q:okStr(d.last.q,60)}:null;
+  const pic=typeof d.pic==='string'&&d.pic.length<60000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d.pic)?d.pic:'';
+  return{id,name:okStr(d.name,24).trim()||'Unnamed hero',cls:own(CLS,d.cls)?d.cls:'warrior',model:own(MODELS,d.model)?d.model:'Knight',dye,shave:!!d.shave,head:!!d.head,cape:!!d.cape,
+    weapon:okGear(d.weapon,'weapon'),offhand:okGear(d.offhand,'offhand'),aura:okHex(d.aura),pet:own(PETS,d.pet)?d.pet:null,petName:okStr(d.petName,16),
+    lv:Math.max(1,okN(d.lv,60)),il:okN(d.il,500),wk:okDate(d.wk),wkDone:okN(d.wkDone,7),wkGoal:Math.max(1,okN(d.wkGoal,7)),streak:okN(d.streak,999),quests:okN(d.quests,99999),
+    feats:okN(d.feats,ACH.length),walk:okN(d.walk,10080),boss:{n:okStr(b.n,40),dmg:okN(b.dmg,1e5),dead:!!b.dead},last,seen:okDate(d.seen),cheers,pic}}
+function myCard(){const L=lvl(S.xp),G=eqGear(),wk=weekKey(today()),bw=bossWeek(),last=S.logs[S.logs.length-1],t=today();
+  const best=Object.values(G).map(i=>i.r).sort((a,b)=>RORD.indexOf(a)-RORD.indexOf(b))[0],co={};
+  for(const [k,v] of Object.entries(S.cheersOut||{}))if(v===t)co[k]=v;
+  return{v:1,name:S.hero.name.slice(0,24),cls:S.hero.cls,model:S.hero.model||DEFM[S.hero.cls],dye:S.hero.dye||{},shave:!!S.hero.shave,...gearSpec(G),
+    aura:['rare','epic','legendary'].includes(best)?TRIM[best]:null,pet:S.pet||null,petName:S.pet?(S.petData?.[S.pet]?.name||'').slice(0,16):'',
+    lv:L,il:gearIL(G),wk,wkDone:weekProg()[wk]||0,wkGoal:S.hero.days,streak:streak(),quests:S.logs.length,feats:Object.keys(S.ach||{}).length,walk:(S.walks||[]).filter(w=>weekKey(w.d)===wk).reduce((a,w)=>a+w.m,0),
+    boss:{n:bw.n,dmg:bw.dmg,dead:bw.dead},last:last?{d:last.date,q:QN[last.day]||last.day}:null,seen:t,cheers:co,pic:G_pic}}
+function roster(){const L=(G_list||[]).filter(m=>m.id!==G_me);if(S?.guild?.on&&S.hero){try{const me=cleanMember(G_me||'me',myCard());if(me)L.push(me)}catch(e){}}
+  const wk=weekKey(today()),w=m=>m.wk===wk?m.wkDone/m.wkGoal:0;return L.sort((a,b)=>w(b)-w(a)||b.lv-a.lv||a.name.localeCompare(b.name))}
+function muster(R){const wk=weekKey(today()),L=R.filter(m=>m.wk===wk&&m.wkDone>=m.wkGoal);return{wk,n:L.length,names:L.map(m=>m.name),claimed:!!S.muster?.[wk]}}
+/* ---------- app feel: full screen + a back-button guard ---------- */
+const NATIVE=!!window.Capacitor?.isNativePlatform?.();
+const FS_OK=!NATIVE&&!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+const FS_ICO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function toggleFs(){try{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{})}else{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen isn’t available in this browser.'))}}catch(e){toast('Full screen isn’t available in this browser.')}}
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('[data-act=fs].fsbtn');if(b)b.setAttribute('aria-label',document.fullscreenElement?'Exit full screen':'Full screen');if(!$('#modal').hidden&&TD)settingsModal()});
+let fsAuto=false;  // auto full screen only once per visit, so Chrome's "to exit full screen" notice isn't re-triggered by later taps
+addEventListener('pointerup',e=>{if(fsAuto||!FS_OK||!S?.autoFs||document.fullscreenElement||e.target.closest?.('[data-act=fs],[data-act=autofs]'))return;fsAuto=true;toggleFs()},true);
+let backWarn=0;
+function guardBack(){try{const h=location.hash||'#quest';history.replaceState({ibRoot:1},'','#quest');history.pushState({ibGuard:1},'',h)}catch(e){}}
+addEventListener('popstate',e=>{if(!e.state?.ibRoot)return;
+  if(!$('#modal').hidden){closeModalQuiet();try{history.pushState({ibGuard:1},'')}catch(x){}return}
+  if(tab!=='quest'&&!creator){try{history.pushState({ibGuard:1},'','#quest')}catch(x){}tab='quest';render();scrollTo(0,0);return}
+  if(Date.now()-backWarn<2500){if(window.IBNative?.exit)return IBNative.exit();history.back();return}
+  backWarn=Date.now();try{history.pushState({ibGuard:1},'','#quest')}catch(x){}toast('Press back again to leave Ironbound')});
+function closeModalQuiet(){$('#modal').hidden=true;TD=null;modalHash=false;scanDemos();mount3D()}
+function guildSoon(){clearTimeout(G_t);G_t=setTimeout(guildPush,1500)}
+function guildPush(){if(!G_col||!G_me||!S?.hero||!S.guild?.on||G_ro)return;let body;try{body=myCard()}catch(e){return}const js=JSON.stringify(body);if(js===G_last)return;G_last=js;
+  G_w=G_w.then(()=>G_col.doc(G_me).set(body)).catch(e=>{G_last='';if(e&&e.code==='invalid_argument'){G_ro=true;guildRefresh()}})}
+function guildLeave(){if(S?.guild)S.guild.on=false;G_last='';clearTimeout(G_t);if(G_col&&G_me){const d=G_col.doc(G_me);G_w=G_w.then(()=>d.delete()).catch(()=>{})}if(S)save()}
+function guildRefresh(){if(tab==='guild'&&!creator&&S?.hero&&$('#modal').hidden)keep(render)}
+function makePic(){if(!portraitURL){G_pic='';return}const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#163729';x.fillRect(0,0,96,96);x.drawImage(im,0,0,96,96);G_pic=c.toDataURL('image/jpeg',.82)}catch(e){G_pic=''}guildSoon()};im.src=portraitURL}
+function checkCheers(){if(!S?.hero||!S.guild?.on||!G_list||!G_me)return;const t=today(),got=S.cheered||(S.cheered={}),names=[];
+  for(const m of G_list){if(m.id===G_me||m.cheers[G_me]!==t)continue;const k=m.id+'@'+t;if(got[k])continue;got[k]=1;names.push(m.name)}
+  if(!names.length)return;for(const k of Object.keys(got))if(!k.endsWith('@'+t))delete got[k];
+  const before=Object.keys(got).length-names.length,n=Math.max(0,Math.min(names.length,5-before));
+  if(n)grant(10*n,0,esc(names.join(', '))+' cheered you on!');else save()}
+async function guildInit(db,user,id){try{G_col=db.collection('guild');G_me=id;G_state='on';G_isOwner=!!(await user.isOwner?.())}catch(e){G_col=null;G_state='off';guildRefresh();return}
+  const to=setTimeout(()=>{if(!G_list){G_err='The guild hall can’t be reached yet. Your own progress still saves.';guildRefresh()}},10000);
+  try{G_col.onSnapshot(snap=>{clearTimeout(to);if(!snap.metadata?.fromCache)G_err='';const L=[];G_meta=null;
+    for(const d of snap.docs){if(d.id==='_meta'){const m=d.data();G_meta={name:okStr(m?.name,32).trim(),leader:okStr(m?.leader,200)};continue}const m=cleanMember(d.id,d.data());if(m)L.push(m)}
+    G_list=L;checkCheers();guildRefresh()},e=>{clearTimeout(to);G_err='The guild hall can’t be reached right now. Your own progress still saves.';guildRefresh()})}catch(e){G_err='The guild hall can’t be reached right now.'}
+  makePic();guildPush();guildRefresh()}
+function seenTxt(d){if(!d)return'';const n=Math.round((parseD(today())-parseD(d))/864e5);return n<=0?'active today':n===1?'active yesterday':n>30?'away':'last seen '+fmtD(d)}
+function vGuild(){
+  if(G_state!=='on')return `<section class="card"><p class="kick">Guild hall</p><h2>${G_state==='wait'?'Opening the guild hall…':NATIVE?'Guild coming soon':'The guild needs your account'}</h2>${G_state==='wait'?'':(NATIVE?'<p>The guild isn\u2019t in the app yet. It\u2019s coming in a later update. For now, the guild lives in the Claude version of Ironbound.</p>':'<p>Guilds use the online save. Open Ironbound from its link while signed in to Claude and your guildmates will show up here.</p>')}</section>`;
+  const R=roster(),wk=weekKey(today()),me=!!S.guild?.on,M=muster(R),nm=G_meta?.name||GDEF,cur=R.filter(m=>m.wk===wk),t=today();
+  const tot=cur.reduce((a,m)=>a+m.wkDone,0),dmg=cur.reduce((a,m)=>a+m.boss.dmg,0);
+  const row=m=>{const isMe=m.id===G_me||(m.id==='me'),pc=Math.min(100,(m.wk===wk?m.wkDone:0)/m.wkGoal*100),ch=S.cheersOut?.[m.id]===t;
+    return `<div class="gm ${isMe?'me':''}"><button class="gpic" data-act="ginspect" data-id="${esc(m.id)}" aria-label="Inspect ${esc(m.name)}">${m.pic?`<img src="${m.pic}" alt="">`:crest(m.cls)}</button>
+    <div class="gmi"><b>${esc(m.name)}${isMe?' <span class="tg">You</span>':''}${m.id===G_meta?.leader?' <span class="tg up">Guild leader</span>':''}</b><span class="small mute">Level ${m.lv} ${CLS[m.cls].n} · ${title(m.lv)} · item level ${m.il}</span>
+    <div class="gwk"><i style="width:${pc.toFixed(0)}%"></i></div><span class="small">${m.wk===wk?m.wkDone:0} of ${m.wkGoal} this week${m.streak?` · ${m.streak}-week streak`:''}${isMe?'':` · ${seenTxt(m.seen)}`}</span></div>
+    ${!isMe&&me&&!G_ro?`<button class="ghost gcheer" data-act="gcheer" data-id="${esc(m.id)}" ${ch?'disabled':''}>${ch?'Cheered':'Cheer'}</button>`:''}</div>`};
+  return `<section class="card ghall"><p class="kick">Guild hall</p><div class="row" style="justify-content:space-between"><h2>${esc(nm)}</h2>${isLeader()?'<button class="ghost small" data-act="gname">Rename</button>':''}</div>
+   <p class="small mute" style="margin:6px 0 0">${R.length} hero${R.length===1?'':'es'} · ${tot} quest${tot===1?'':'s'} and active days this week · ${num(dmg)} damage to this week’s bosses</p>
+   <h3>Guild muster</h3><p class="small" style="margin:0">When ${GNEED} guildmates hit their weekly goal, everyone in the guild can claim an iron chest and ${COIN} 25.</p>
+   <div class="pips">${Array.from({length:GNEED},(_,i)=>`<i class="${i<M.n?'on':''}"></i>`).join('')}<span class="small mute">${Math.min(M.n,GNEED)} of ${GNEED}${M.n?': '+esc(M.names.slice(0,4).join(', ')):''}</span></div>
+   ${me?(M.claimed?'<span class="tg dup">Claimed this week</span>':M.n>=GNEED?'<button class="btn gold" data-act="gmuster">Claim muster reward</button>':''):''}</section>
+  ${me?'':`<section class="card"><h2>Join the guild</h2><p style="margin:8px 0">Post your hero card so guildmates can see your character and progress, cheer you on (+10 XP each), and team up for the weekly muster.</p>
+   <p class="small mute">Guildmates see your hero’s name, class, look and gear, level, weekly progress, streak, quest count, feats and boss damage. Never your lifts, weights, body weight, notes, or the areas you’re protecting.</p><button class="btn" data-act="gjoin">Join the guild</button></section>`}
+  ${G_ro?'<p class="card small">This link gives you view-only access, so your hero can’t post to the guild. Ask whoever shared it for Editor access.</p>':''}
+  ${G_err?`<p class="card small">${esc(G_err)}</p>`:''}
+  <section><h2>Roster</h2>${G_list===null&&!G_err?'<p class="mute">Gathering the guild…</p>':R.length?`<div class="groster">${R.map(row).join('')}</div>`:'<p class="mute">No one has joined yet. Be the first.</p>'}</section>
+  ${G_isOwner?'<p class="small mute">To invite friends, use the Share button on Ironbound and give them <b>Editor</b> access (or Contributor, if your plan offers it). Viewers can play, but their progress stays on their phone and they can\u2019t join the guild. Everyone keeps their own hero and save.</p>':''}
+  ${me?'<div class="row"><button class="ghost" data-act="gleave">Leave the guild</button></div>':''}`}
+function memberModal(id){const m=roster().find(x=>x.id===id);if(!m)return;const wk=weekKey(today()),cur=m.wk===wk,isMe=id===G_me||id==='me',ch=S.cheersOut?.[id]===today();
+  const gi=i=>i?`<b class="${i.r}">${cap(i.r)} ${esc(BASE[i.art])}</b>`:'<span class="mute">none</span>';
+  modal(`<div class="mh"><div><p class="kick">${isMe?'Your guild card':'Guildmate'}</p><h2>${esc(m.name)}</h2></div><button class="ghost" data-act="close">Close</button></div>
+  <p class="small mute" style="margin:4px 0 10px">Level ${m.lv} ${CLS[m.cls].n} · ${title(m.lv)} · item level ${m.il}${isMe?'':' · '+seenTxt(m.seen)}</p>
+  <div class="stage sm"><div class="h3d" data-h3d="member" data-id="${esc(id)}"></div><div class="ph">${H3fail?"3D couldn’t load on this device":"Summoning…"}</div></div>
+  <div class="gstats"><div><b>${cur?m.wkDone:0}/${m.wkGoal}</b><span>This week</span></div><div><b>${m.streak}</b><span>Week streak</span></div><div><b>${m.quests}</b><span>Quests</span></div><div><b>${m.feats}</b><span>Feats</span></div></div>
+  <ul class="gdet"><li>Weapon: ${gi(m.weapon)}</li><li>Off hand: ${gi(m.offhand)}</li>${cur&&m.walk?`<li>Walked ${m.walk} min this week</li>`:''}${m.pet?`<li>Companion: ${PETS[m.pet].n}${m.petName?` “${esc(m.petName)}”`:''}</li>`:''}
+  ${cur&&m.boss.n?`<li>${esc(m.boss.n)}: ${num(m.boss.dmg)} damage${m.boss.dead?' · <b>defeated</b>':''}</li>`:''}${m.last?`<li>Last quest: ${esc(m.last.q)} · ${fmtD(m.last.d)}</li>`:''}</ul>
+  ${G_isOwner&&!isMe&&G_meta?.leader!==id?`<button class="ghost" data-act="gleader" data-id="${esc(id)}" style="margin:0 8px 8px 0">Make guild leader</button>`:''}${!isMe&&S.guild?.on&&!G_ro?`<button class="btn gold" data-act="gcheer" data-id="${esc(id)}" ${ch?'disabled':''}>${ch?'Cheered today':'Cheer them on'}</button>`:''}`,true)}
+
+/* ---------- rendering ---------- */
+let tab='quest',ros=[],creator=null,D=null,TD=null;
+let ignoreHash=false,modalHash=false;
+function route(){const h=location.hash.slice(1);if(ignoreHash){ignoreHash=false;return}if(/-x$/.test(h))return;
+  const nt=['quest','hero','town','guild','chronicle'].includes(h)?h:'quest';
+  if(!$('#modal').hidden){$('#modal').hidden=true;TD=null;modalHash=false;if(nt===tab&&!creator){scanDemos();mount3D();return}}
+  tab=nt;render();scrollTo(0,0)}
+function goTab(n){if(!$('#modal').hidden&&modalHash){$('#modal').hidden=true;TD=null;modalHash=false;location.replace('#'+n)}else{$('#modal').hidden=true;location.hash='#'+n}}
+function render(){ros.forEach(r=>r.disconnect());ros=[];applyTheme();const tabs=$('#tabs');
+  if(!S||!S.hero){if(!creator)startCreator('new',true)}
+  if(creator){tabs.hidden=true;$('#heroBar').innerHTML='<div><div class="nm">Ironbound</div><div class="sub">Every lift is a quest. Every set earns XP.</div></div>';$('#view').innerHTML=vCreator();mount3D();return}
+  tabs.hidden=false;tabs.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.tab===tab));
+  const L=lvl(S.xp),cur=th(L),nxt=th(L+1),pct=L>=60?100:(S.xp-cur)/(nxt-cur)*100,G=eqGear(),dy=hdy(S.hero.look),nc=S.chests.length;
+  $('#heroBar').innerHTML=`<a class="portrait" href="#hero" aria-label="Character">${portraitURL?`<img src="${portraitURL}" alt="">`:crest(S.hero.cls)}</a><div style="flex:1"><div class="nm">${esc(S.hero.name)}</div>
+   <div class="sub"><span>${title(L)} · ${CLS[S.hero.cls].n}</span><a class="goldp" href="#town">${COIN}${num(S.gold||0)}</a>${nc?`<button class="pill" data-act="nextChest">${chestSVG(S.chests[0])}${nc} chest${nc>1?'s':''}</button>`:''}</div>
+   <div class="xpbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="xpt"><span>${num(S.xp)} XP</span><span>${L>=60?'Max level':num(nxt-S.xp)+' XP to level '+(L+1)}</span></div></div>
+   <div class="hb"><div class="lvl"><b>${L}</b><span>LEVEL</span></div><div class="hbb">${FS_OK?`<button class="gearbtn fsbtn" data-act="fs" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}">${FS_ICO}</button>`:''}<button class="gearbtn" data-act="settings" aria-label="Settings">${COG}</button></div></div>`;
+  $('#view').innerHTML=tab==='hero'?vHero():tab==='town'?vTown():tab==='guild'?vGuild():tab==='chronicle'?vChron():vQuest();
+  if(tab==='chronicle')drawCharts();scanDemos();mount3D()}
+
+function startCreator(mode,quiet){creator=mode;const h=S?.hero;
+  D=h&&mode==='look'?{name:h.name,cls:h.cls,model:h.model||DEFM[h.cls],dye:{...(h.dye||{})},shave:!!h.shave,look:{...h.look}}:{name:'',cls:'warrior',model:'Barbarian',look:{race:'human',skin:1,hair:1,hc:1,beard:0,eye:0},goal:'muscle',days:3,exp:'new',units:'lb'};
+  if(!quiet){render();scrollTo(0,0)}}
+function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.cls!==S.hero.cls?kitGear(D.cls):eqGear();
+  const arr=(k,label,val,sw)=>`<div class="arr"><button class="ghost" data-act="cyc" data-k="${k}" data-d="-1" aria-label="Previous ${label}">‹</button><span>${label}<b>${sw?`<i class="sw" style="background:${sw}"></i>`:''}${val}</b></span><button class="ghost" data-act="cyc" data-k="${k}" data-d="1" aria-label="Next ${label}">›</button></div>`;
+  const ch=(k,v,l)=>`<button class="chipb ${D[k]===v?'on':''}" data-act="dset" data-k="${k}" data-v="${v}">${l}</button>`;
+  return `<section class="creator"><div class="stage"><div class="h3d" data-h3d="creator"></div><span class="hint3d">Drag to turn</span><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div><p class="plate">${esc(D.name||'Your hero')}<span>${esc(MODELS[D.model])} · ${CLS[D.cls].n}</span></p></div>
+  <div><h1>${nw?'Create your hero':'Barber & armory'}</h1>
+  <label class="f">Name<input id="cName" maxlength="24" value="${esc(D.name)}" placeholder="What the guild calls you"></label>
+  <h3>Class</h3><p class="small mute" style="margin-top:0">Class sets your crest, starting gear and the weapons chests favour. Your gym goal is separate${nw?', just below':' and lives in Settings'}.</p>
+  <div class="minicls">${Object.entries(CLS).map(([k,c])=>`<button class="${D.cls===k?'on':''}" data-act="pcls" data-v="${k}">${crest(k)}<b>${c.n}</b><span class="mute">${c.d}</span></button>`).join('')}</div>
+  <h3>Hero model</h3><p class="small mute" style="margin-top:0">Your 3D hero. Helmets and capes appear when you equip head and back gear.</p>
+  <div class="models">${Object.entries(MODELS).map(([k,n])=>`<button class="chipb ${D.model===k?'on':''}" data-act="pmodel" data-v="${k}">${n}</button>`).join('')}</div>
+  <h3>Colors</h3><p class="small mute" style="margin-top:0">Dye your outfit. The first swatch keeps the original.</p>
+  ${[['cloak',D.model==='Barbarian'||D.model==='Rogue_Hooded'?'':'Cloak & scarf'],['main','Main outfit'],['trim','Trim & leather']].filter(x=>x[1]).map(([k,l])=>`<div class="dyes"><span>${l}</span>${DYES.map(c=>`<button class="dye ${((D.dye||{})[k]||null)===c?'on':''}" data-act="dye" data-k="${k}" data-v="${c||''}" style="background:${c||'conic-gradient(#c0392b,#2f4fa8,#2f7a3a,#d9a441,#c0392b)'}" aria-label="${c||'Original'} ${l}"></button>`).join('')}</div>`).join('')}
+  ${BEARDED.includes(D.model)?`<h3>Facial hair</h3><div class="chips"><button class="chipb ${D.shave?'':'on'}" data-act="shave" data-v="0">Beard</button><button class="chipb ${D.shave?'on':''}" data-act="shave" data-v="1">Clean-shaven</button></div><p class="small mute">Experimental \u2014 tell me if it leaves a gap.</p>`:''}
+  ${nw?`<h3>Training goal</h3><p class="small mute" style="margin-top:0">What you want from the gym. Change it any time in Settings.</p><div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button class="goal ${D.goal===k?'on':''}" data-act="dset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
+  <h3>Days you can train each week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">2–3 days: full-body · 4 days: upper/lower · 5–6 days: push/pull/legs</p>
+  <h3>Lifting experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months consistent')}</div>
+  <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`:''}
+  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>
+  <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
+
+function vQuest(){
+  if(S.active)return vSession();
+  const di=S.next%S.program.length,d0=S.program[di],home=S.where==='home',d=home?homeDay(d0):d0;const wc=weekProg()[weekKey(today())]||0;
+  const order=qOrder(),sec={side:vSide(),boss:vBossCard(),main:vMain(),walk:vWalk()};return order.map((k,i)=>sec[k].replace('<!--MV-->',moveBtns(k,i,order.length))).join('')+vFoot()
+  function vMain(){return `<div class="qsec">${S.recovery?`<section class="card"><p class="kick">Recovery mode is on</p><p style="margin:6px 0 0">Your weekly goal counts <b>active days</b>: any side quest, PT session or rest you log. The gym quest below is waiting whenever you're cleared to lift.</p></section>`:''}<section class="card qcard"><div class="row" style="justify-content:space-between;align-items:start"><p class="kick">Next quest · ${esc(d.name)} · ${GOALS[S.hero.goal].n} · this week ${wc}/${S.hero.days}${S.recovery?' active days':''}</p><!--MV--></div><h1>${QN[d.name]||esc(d.name)}</h1>
+  <div class="seg" style="margin:10px 0 4px"><button class="${home?'':'on'}" data-act="where" data-v="gym">Gym</button><button class="${home?'on':''}" data-act="where" data-v="home">Home \u00b7 no equipment</button></div>${home?'<p class="small mute" style="margin:6px 0 0">Same quest, bodyweight versions. Same XP, loot and boss damage.</p>':''}
+  <ul class="qlist">${d.slots.map(s=>{const g=sugg(s.id,s.lo,s.hi);return `<li><span>${esc(EX[s.id].n)} <button class="info" data-act="guide" data-id="${s.id}" aria-label="How to do ${esc(EX[s.id].n)}">i</button>${avoidHit(EXA[s.id]).length?` <span class="tg warn">uses ${avoidHit(EXA[s.id]).map(a=>AREAS[a].toLowerCase()).join(', ')}</span>`:''}${g.up?' <span class="pr">↑ heavier</span>':''}</span><span>${s.s} × ${s.lo}–${s.hi}${g.w!==''&&EX[s.id].inc?` @ ${g.w} ${U()}`:''}</span></li>`}).join('')}</ul>
+  <div class="row"><button class="btn gold" data-act="start" data-d="${di}" data-home="${home?1:''}">Accept quest</button>
+  <select id="pickDay" aria-label="Choose a different quest">${S.program.map((p,i)=>`<option value="${i}" ${i===di?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></section></div>`}
+  function vFoot(){return `<p class="small mute">Rewards: every quest drops a chest (an iron one if you set a PR). Level-ups, your weekly goal and feats drop better chests. Weights carry over from last time; hit the top of the rep range on every set and the guild adds ${U()==='kg'?'2.5 kg':'5 lb'} next time. Warm up first, and stop any lift that causes pain.</p>
+  <details class="card lib-d"><summary><b>Exercise library</b> <span class="small mute">\u00b7 every move with a demo and form cues</span></summary>
+  ${[['Legs','legs'],['Push','push'],['Pull','pull'],['Core & conditioning','core','cond']].map(([n,...ts])=>`<h3>${n}</h3><div class="lib">${Object.keys(EX).filter(k=>ts.includes(EX[k].t)&&GUIDE[k]&&!GUIDE[k].noAnim&&k!=='hplank').map(k=>`<button data-act="guide" data-id="${k}"><svg viewBox="${vbOf(k)}" data-still="${k}" aria-hidden="true"></svg>${esc(EX[k].n)}</button>`).join('')}</div>`).join('')}</details>`}}
+function vForge(sp,g){return `<section class="card"><h2>Blacksmith</h2><p class="small mute" style="margin-top:4px">Melt 3 spare items of one rarity into a random item of the next rarity. The weakest spares go first.</p>
+  ${Object.entries(REF).map(([r,[nx,cost]])=>{const n=sp.filter(i=>i.r===r).length,locked=RORD.indexOf(nx)<RORD.indexOf(rcap()),ok=n>=3&&g>=cost&&!locked;return `<div class="bt"><div><b><span class="${r}">${cap(r)}</span> → <span class="${nx}">${cap(nx)}</span></b><div class="small mute">${locked?`Unlocks at level ${RCAPL.find(x=>x[1]===nx)[0]}`:`You have ${n} spare · costs 3 items + ${COIN} ${cost}`}</div></div><button class="${ok?'btn':'ghost'}" data-act="reforge" data-v="${r}" ${ok?'':'disabled'}>Reforge</button></div>`}).join('')}</section>`}
+function qOrder(){const K=['side','boss','main','walk'],o=Array.isArray(S.qorder)?S.qorder.filter(k=>K.includes(k)):[];K.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
+const moveBtns=(k,i,n)=>`<span class="mv">${i>0?`<button data-act="qmove" data-k="${k}" data-d="-1" aria-label="Move up">\u25B2</button>`:''}${i<n-1?`<button data-act="qmove" data-k="${k}" data-d="1" aria-label="Move down">\u25BC</button>`:''}</span>`;
+function homeDay(d){const used=new Set();return{name:d.name,slots:d.slots.map(sl=>{const opts=HOMEMAP[sl.id]||(EX[sl.id].home?[sl.id]:['hplank']);const id=opts.find(o=>!used.has(o))||opts[0];used.add(id);return slot(id,S.hero.goal,S.hero.exp)}).filter((s,i,a)=>a.findIndex(x=>x.id===s.id)===i)}}
+function guideModal(id){const x=EX[id],g=GUIDE[id];if(!g){modal(`<div class="mh"><h2>${esc(x.n)}</h2><button class="ghost" data-act="close">Close</button></div><p>Use a controlled tempo and a weight you can move with good form. Stop if anything hurts.</p><a class="lnk" href="${ytLink(id)}" target="_blank" rel="noopener">Watch form videos on YouTube \u2197</a>`,true);return}
+  modal(`<div class="mh"><h2>${esc(x.n)}</h2><button class="ghost" data-act="close">Close</button></div><p class="kick" style="margin-top:4px">Works: ${g.m}</p>
+  ${g.noAnim?'':`<div class="demo-big"><svg viewBox="${vbOf(id)}" data-demo="${id}" role="img" aria-label="Animated demo of ${esc(x.n)}"></svg></div>`}
+  <ol class="steps">${g.s.map(s=>`<li>${s}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>
+  <p class="small mute">${g.noAnim?'':'The figure is a simplified side view. '} Start light while you learn the movement.</p><a class="lnk" href="${ytLink(id)}" target="_blank" rel="noopener">Watch form videos on YouTube ↗</a>`,true)}
+
+function vSession(){const a=S.active,d=S.program[a.day];
+  return `<section class="qhead"><div><p class="kick">Quest in progress · ${esc(d.name)}</p><h1>${QN[d.name]||esc(d.name)}</h1></div><div class="xpnow">+${sessXP()} XP</div></section>
+  ${a.ex.map((e,i)=>{const x=EX[e.id],alts=Object.keys(EX).filter(k=>EX[k].t===x.t&&k!==e.id&&!!EX[k].home===!!a.home&&!(a.home&&k==='plank'));
+   const hint=e.sug.last?`Last time: ${e.sug.last.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}${e.sug.up?` — <b>top of range hit, +${incU(e.id)} ${U()}</b>`:' — match or beat it'}`:
+     x.home?'Bodyweight. Slow, clean reps beat fast ones. Tap i if you need a refresher.':x.bw?'Bodyweight. Add weight in the box only if you use a belt or vest.':'First time: pick a weight you could lift for 2–3 more reps than the target.';
+   return `<article class="card ex"><header>
+   <div class="hx"><h3>${esc(x.n)} <button class="info" data-act="guide" data-id="${e.id}" aria-label="How to do ${esc(EX[e.id].n)}">i</button></h3><span class="mute small">${e.sets.length} × ${e.lo}–${e.hi}</span>
+   <select data-swap="${i}" aria-label="Swap ${esc(x.n)}"><option value="">Swap exercise…</option>${alts.map(k=>`<option value="${k}">${esc(EX[k].n)}</option>`).join('')}</select></div></header>
+   ${avoidHit(EXA[e.id]).length?`<p class="warnline">This one loads your ${avoidHit(EXA[e.id]).map(a=>AREAS[a].toLowerCase()).join(' and ')}. Swap it from the menu above or skip it if it doesn't feel right.</p>`:''}<p class="hint">${hint}</p>
+   ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''} ${x.home?'nw':''}"><span class="n">${j+1}</span><label class="wl"><input inputmode="decimal" data-w="${i}-${j}" value="${esc(s.w)}" aria-label="Weight set ${j+1}" placeholder="${x.bw?'0':'—'}"><span>${x.bw?'+':''}${U()}</span></label>
+   <label><input inputmode="numeric" data-r="${i}-${j}" value="${esc(s.r)}" aria-label="Reps set ${j+1}" placeholder="${e.lo}–${e.hi}"><span>${/seconds/.test(EX[e.id].n)?'sec':e.id==='farmer'?'steps':'reps'}</span></label>
+   <button class="chk" data-act="done" data-k="${i}-${j}" aria-label="Complete set ${j+1}">✓</button></div>`).join('')}
+   <button class="ghost add" data-act="addset" data-i="${i}">+ Add set</button></article>`}).join('')}
+  <div class="row"><button class="btn gold" data-act="finish">Complete quest</button><button class="ghost" data-act="abandon">Abandon</button></div>`}
+function sessXP(){if(!S.active)return 0;let x=0;S.active.ex.forEach(e=>e.sets.forEach(s=>{if(s.done)x+=10+(Number(s.r)>=e.lo?5:0)}));return x}
+
+function vHero(){const L=lvl(S.xp),G=eqGear(),prs=S.logs.reduce((a,l)=>a+(l.prs?.length||0),0),nc=S.chests.length;
+  const sb=s=>{const it=G[s];return `<button class="slot ${it?'r-'+it.r:''}" data-act="slot" data-s="${s}" aria-label="${SLOT[s].n}: ${it?esc(it.name):'empty'}">${it?icon(it):'<span class="emp"></span>'}<span>${SLOT[s].n}</span></button>`};
+  const inv=[...S.inv].sort(byR),eqIds=new Set(Object.values(S.gear));
+  return `<section class="doll"><div class="slots">${['head','shoulders','chest'].map(sb).join('')}</div>
+  <div class="stage"><div class="h3d" data-h3d="hero"></div><span class="hint3d">Drag to turn</span><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div><p class="plate">${esc(S.hero.name)}<span>Level ${L} ${CLS[S.hero.cls].n} · item level ${gearIL(G)}</span></p></div>
+  <div class="slots">${['cape','weapon','offhand'].map(sb).join('')}</div></section>
+  <div class="row" style="justify-content:center;gap:10px">${['ring','neck'].map(sb).join('')}</div>
+  <section class="card"><h2>Abilities</h2>${Object.keys(ABIL).filter(k=>bonus(k)).length?`<ul class="abl">${Object.keys(ABIL).filter(k=>bonus(k)).map(k=>`<li><b>${ABIL[k].n}</b> \u00b7 ${ABIL[k].d(bonus(k))}${bonus(k)>=ABIL[k].cap?' (max)':''}</li>`).join('')}</ul>`:'<p class="mute" style="margin:6px 0 0">Uncommon and better gear carries an ability. Rings and amulets can hold any of them.</p>'}
+  <p class="small mute" style="margin:8px 0 0">Abilities only change the game (gold, loot luck, your companion, the boss), never your training. Loot cap: <b>${cap(rcap())}</b>${nextUnlock()?` \u00b7 ${nextUnlock()}`:''}.</p></section>
+  <div class="row" style="justify-content:center"><button class="ghost" data-act="editLook">Change appearance or class</button></div>
+  ${nc?`<section class="card chests"><h2>Unopened chests</h2><div class="row" style="margin-top:8px">${S.chests.slice(0,8).map(t=>`<span class="mini">${chestSVG(t)}</span>`).join('')}${nc>8?`<b>+${nc-8}</b>`:''}<button class="btn gold" data-act="nextChest">Open ${nc>1?'them':'it'}</button></div></section>`:''}
+  <section><h2>Companions</h2><p class="small mute">Your companion stands beside you in 3D. Earn more by training.</p>${vPetCare()}<div class="pets">${Object.entries(PETS).map(([k,p])=>{const got=S.pets[k],on=S.pet===k;
+    return `<button class="pet ${on?'on':''} ${got?'':'locked'}" data-act="${got?'pet':'none'}" data-v="${k}" ${got?'':'aria-disabled="true"'}>${PAW}<span><b style="color:var(--ink)">${esc(S.petData?.[k]?.name||p.n)}</b>${got?(on?'With you · tap to leave at camp':'Tap to bring along'):p.how}</span></button>`}).join('')}</div></section>
+  <section><h2>Bags</h2><p class="small mute">${S.inv.length} item${S.inv.length===1?'':'s'}. Tap one to inspect, equip or discard. <b>E</b> marks what you're wearing.</p>
+  <div class="bag">${inv.map(it=>`<button class="r-${it.r} ${eqIds.has(it.id)?'eq':''}" data-act="item" data-id="${it.id}" aria-label="${esc(it.name)}">${icon(it)}</button>`).join('')}</div></section>
+  <section class="stats"><div class="stat"><b>${S.logs.length}</b><span>Quests completed</span></div><div class="stat"><b>${num(volume(S.logs))}</b><span>Total ${U()} moved</span></div>
+  <div class="stat"><b>${streak()}</b><span>Week streak (goal ${S.hero.days}/wk)</span></div><div class="stat"><b>${prs}</b><span>Personal records</span></div></section>
+  <section><h2>Feats</h2><p class="small mute">${Object.keys(S.ach).length} of ${ACH.length} earned. Each one drops a gilded chest.</p><div class="loot">${ACH.map(([id,n,d,r])=>`<div class="item ${S.ach[id]?'':'locked'}"><div class="gem ${r}">${gem}</div><div><b class="${r}">${n}</b><span>${d}${S.ach[id]?' · '+fmtD(S.ach[id]):''}</span></div></div>`).join('')}</div></section>
+  <section><h2>Your plan</h2><p class="small mute">${GOALS[S.hero.goal].n} · ${S.hero.days} days a week. Rotates in order; swap any exercise during a quest and the plan remembers it.</p><div class="prog">${S.program.map(p=>`<div class="card"><h3 style="margin-top:0">${esc(p.name)}</h3><ul>${p.slots.map(s=>`<li>${esc(EX[s.id].n)} <span class="mute">${s.s}×${s.lo}–${s.hi}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="ghost" data-act="settings">Change training goal or days</button></div></section>`}
+
+function vChron(){const b=bests(S.logs),ids=Object.keys(b);if(!S.chartEx||!b[S.chartEx])S.chartEx=['squat','bench','dead'].find(k=>b[k])||ids[0];
+  const hist=[...S.logs].reverse();
+  return `<section class="card"><div class="row" style="justify-content:space-between"><h2>Lift progress</h2>${ids.length?`<select id="chartEx" aria-label="Lift">${ids.map(k=>`<option value="${k}" ${k===S.chartEx?'selected':''}>${esc(EX[k].n)}</option>`).join('')}</select>`:''}</div>
+  <p class="small mute">Estimated one-rep max per session (weight × (1 + reps ÷ 30)).</p><div class="fig"><svg id="liftChart"></svg></div></section>
+  <section class="card"><h2>Personal records</h2>${ids.length?`<table class="stack"><thead><tr><th>Lift</th><th class="r">Best set</th><th class="r">Est. 1RM</th><th class="r">Date</th></tr></thead><tbody>${ids.map(k=>`<tr><td>${esc(EX[k].n)}</td><td class="r">${b[k].set.w} ${U()} × ${b[k].set.r}</td><td class="r">${Math.round(b[k].e1)} ${U()}</td><td class="r">${fmtD(b[k].date)}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Complete a quest with weighted lifts and your records appear here.</p>'}</section>
+  <section class="card"><h2>Weigh-ins</h2><form id="wForm" class="row" style="margin:10px 0"><input id="wIn" inputmode="decimal" placeholder="Body weight (${U()})" aria-label="Body weight" style="width:180px" required><input id="wDate" type="date" value="${today()}" aria-label="Date"><button class="btn">Log weight</button></form>
+  <div class="fig" style="min-height:200px"><svg id="wChart"></svg></div></section>
+  <section class="card hist"><h2>Quest log</h2>${hist.length?hist.map(l=>`<details><summary><b>${QN[l.day]||esc(l.day)}</b><span class="meta">${fmtD(l.date)} · ${l.ex.reduce((a,e)=>a+e.sets.length,0)} sets · +${l.xp} XP</span>${l.prs?.length?`<span class="pr">${l.prs.length} PR</span>`:''}</summary>
+  ${l.ex.map(e=>`<p><b>${esc(EX[e.id]?.n||e.id)}</b> <span class="mute">${e.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}</span></p>`).join('')}<button class="ghost danger add" data-act="del" data-id="${l.id}">Delete this entry</button></details>`).join(''):'<p class="mute">No quests yet. Your first one is on the Quest tab.</p>'}</section>`}
+
+function chart(svg,pts,unit){const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">${pts.length?'One entry so far — log another to draw the line':'Nothing logged yet'}</text>`;return}
+  const ys=pts.map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys),pad=(mx-mn)*.15||5,lo=mn-pad,hi=mx+pad;
+  const Lm=46,R=14,T=14,B=26,x=i=>Lm+(W-Lm-R)*i/(pts.length-1),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let g='';[0,.5,1].forEach(f=>{const v=lo+(hi-lo)*f;g+=`<line x1="${Lm}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${Lm-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`});
+  const d=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.y).toFixed(1)).join('');
+  svg.innerHTML=g+`<path d="${d}L${x(pts.length-1)} ${H-B}L${Lm} ${H-B}Z" fill="var(--gold)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--goldd)" stroke-width="3" stroke-linejoin="round"/>`+
+   (pts.length<=40?pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.y)}" r="4" fill="var(--card)" stroke="var(--goldd)" stroke-width="2"><title>${fmtD(p.d)}: ${Math.round(p.y*10)/10} ${unit}</title></circle>`).join(''):'')+
+   `<text x="${Lm}" y="${H-6}">${fmtD(pts[0].d)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${fmtD(pts[pts.length-1].d)}</text>`+
+   (W>420?`<text x="${x(pts.length-1)-8}" y="${y(pts[pts.length-1].y)-10}" text-anchor="end" style="font-weight:800;fill:var(--ink)">${Math.round(pts[pts.length-1].y)} ${unit}</text>`:'')};
+  draw();const ro=new ResizeObserver(draw);ro.observe(svg);ros.push(ro)}
+function drawCharts(){const s=$('#liftChart');if(s){const pts=[];S.logs.forEach(l=>{const e=l.ex.find(x=>x.id===S.chartEx);if(e){const m=Math.max(0,...e.sets.filter(t=>t.w>0).map(t=>e1(t.w,t.r)));if(m)pts.push({d:l.date,y:m})}});chart(s,pts,U())}
+  const w=$('#wChart');if(w)chart(w,[...S.weights].sort((a,b)=>a.d<b.d?-1:1).map(x=>({d:x.d,y:x.w})),U())}
+
+/* ---------- town ---------- */
+const COIN='<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#e0b14a" stroke="#9a6f12" stroke-width="1.5"/><path d="M8 4.5v7M6 6.5h3.2a1.2 1.2 0 010 2.4H6.8a1.2 1.2 0 000 2.4H10" stroke="#7a5510" stroke-width="1.3" fill="none"/></svg>';
+const SELL={common:8,uncommon:20,rare:50,epic:120,legendary:300},CHESTP={wood:40,iron:120,gilded:400},DAILYP={uncommon:60,rare:150,epic:400};
+const REF={common:['uncommon',15],uncommon:['rare',40],rare:['epic',100],epic:['legendary',250]};
+const sellP=it=>Math.round((SELL[it.r]+Math.round(it.il/2))*(1+(typeof S!=='undefined'&&S?bonus('merchant'):0)/100));
+const spares=()=>{const eq=new Set(Object.values(S.gear));return S.inv.filter(i=>!eq.has(i.id))};
+function itemTag(it){const eqIt=eqGear()[it.slot];if(S.inv.some(o=>o!==it&&o.slot===it.slot&&o.art===it.art&&o.r===it.r&&(o.il>it.il||(o.il===it.il&&o.id<it.id)||S.gear[o.slot]===o.id)))return['dup','Duplicate'];
+  if(!eqIt)return['up','Empty slot \u2014 equip it!'];const better=RORD.indexOf(it.r)<RORD.indexOf(eqIt.r)||(it.r===eqIt.r&&it.il>eqIt.il);return better?['up','Upgrade!']:['worse','Worse than equipped']}
+function weekLogs(){const wk=weekKey(today());return S.logs.filter(l=>weekKey(l.date)===wk)}
+function bounties(){const wk=weekKey(today()),L=weekLogs(),kg=U()==='kg',sets=L.reduce((a,l)=>a+l.ex.reduce((b,e)=>b+e.sets.length,0),0),
+  prs=L.reduce((a,l)=>a+(l.prs?.length||0),0),wi=S.weights.filter(w=>weekKey(w.d)===wk).length,legs=L.some(l=>/Lower|Legs|Full/.test(l.day)),
+  kb=L.reduce((a,l)=>a+l.ex.filter(e=>e.id==='kb').reduce((b,e)=>b+e.sets.reduce((c,s)=>c+s.r,0),0),0);
+  const all=[(S.recovery?{id:'goal',n:`Be active ${S.hero.days} days`,have:activeByWeek()[wk]||0,need:S.hero.days,g:60}:{id:'goal',n:`Complete ${S.hero.days} quests`,have:L.length,need:S.hero.days,g:60}),{id:'pr',n:'Set a personal record',have:prs,need:1,g:40},
+  {id:'sets',n:'Finish 40 sets',have:sets,need:40,g:40},{id:'vol',n:`Move ${kg?'4,500 kg':'10,000 lb'} of total volume`,have:Math.round(volume(L)),need:kg?4500:10000,g:50},
+  {id:'wi',n:'Log 2 weigh-ins',have:wi,need:2,g:25},{id:'legs',n:'Never skip leg day: finish a legs or full-body quest',have:legs?1:0,need:1,g:30}];
+  if(S.program.some(p=>p.slots.some(s=>s.id==='kb')))all.push({id:'kb',n:'Swing the kettlebell 100 times',have:kb,need:100,g:35});
+  if(S.recovery){const clears=S.side.filter(x=>x.id==='_clear'&&weekKey(x.d)===wk).length,pts=Object.entries(S.tavern).filter(([d,t])=>t.pt&&weekKey(d)===wk).length;
+    all.splice(1,all.length-1,{id:'rclear',n:'Clear the side-quest board 3 times',have:clears,need:3,g:45},{id:'rpt',n:'Log 2 PT or mobility sessions',have:pts,need:2,g:40},{id:'wi',n:'Log 2 weigh-ins',have:wi,need:2,g:25})}
+  const pickd=[all[0],...all.slice(1).sort((a,b)=>hash(wk+a.id)-hash(wk+b.id)).slice(0,2)];
+  return pickd.map(b=>({...b,key:wk+':'+b.id,done:b.have>=b.need,claimed:!!S.bounty[wk+':'+b.id]}))}
+function daily(){const d=today();if(S.shop.d!==d||!Array.isArray(S.shop.items)){const h=hash(d+S.hero.name),sl=Object.keys(SLOT),rs=['uncommon','rare',h%10<4?'epic':'rare'].map(capR),items=[];
+  rs.forEach((r,i)=>{const slot=sl[(h+i*2)%sl.length],T=(CTHEME[S.hero.cls]||{})[slot],arts=T||SLOT[slot].a;items.push(makeItem(slot,arts[((h>>>(3+i)))%arts.length],r))});
+  S.shop={d,items,sold:[]};save()}return S.shop}
+function untilMidnight(){const n=new Date(),m=new Date(n);m.setHours(24,0,0,0);const s=Math.max(0,(m-n)/1000);return `${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`}
+const sky='<svg class="sky" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="150" style="fill:var(--pine2)"/><circle cx="330" cy="38" r="18" fill="#f6d77a" opacity=".85"/><path d="M0 150V96l30-18 30 18V70l22-26 22 26v80M104 150V88h40l20-22 20 22v62M184 150V60l18-30 18 30v90M220 150V92h50l25-24 25 24v58M320 150V80l20-14 20 14V64l20-20 20 20v86Z" style="fill:var(--pine)"/><g fill="#f6d77a" opacity=".9"><rect x="74" y="80" width="8" height="10" rx="2"/><rect x="132" y="102" width="8" height="10" rx="2"/><rect x="198" y="72" width="8" height="12" rx="2"/><rect x="246" y="108" width="8" height="10" rx="2"/><rect x="376" y="86" width="8" height="10" rx="2"/></g><path d="M202 30V12l14 5-14 5" fill="#e0b14a"/></svg>';
+function vTown(){const B=bounties(),D2=daily(),sp=spares().sort(byR),g=S.gold||0,junk=sp.filter(i=>itemTag(i)[0]!=='up'),commons=sp.filter(i=>i.r==='common');
+  const sumP=a=>a.reduce((x,i)=>x+sellP(i),0);
+  const tvw=S.townView||'shop',NPCN=tvw==='shop'?['Marlow\u2019s Armory','Marlow, the shopkeeper']:tvw==='forge'?['The Ember Forge','Dorrin, the smith']:['The Hearth &amp; Hound','Brom, the barkeep'];
+  return `<section class="stage town"><div class="h3d" data-h3d="town" data-v="${tvw}"></div><div class="ph">Opening the doors\u2026</div><div class="bubble">${esc(npcLine(tvw))}</div><p class="plate">${NPCN[0]}<span>${NPCN[1]} \u00b7 your purse ${COIN} ${num(g)}</span></p></section>
+  <div class="seg seg3" role="tablist"><button role="tab" aria-selected="${tvw==='shop'}" class="${tvw==='shop'?'on':''}" data-act="townv" data-v="shop">Armory</button><button role="tab" aria-selected="${tvw==='tavern'}" class="${tvw==='tavern'?'on':''}" data-act="townv" data-v="tavern">Tavern</button><button role="tab" aria-selected="${tvw==='forge'}" class="${tvw==='forge'?'on':''}" data-act="townv" data-v="forge">Forge</button></div>${tvw==='forge'?vForge(sp,g):''}
+  ${tvw==='tavern'?`${vTavern()}<section class="card"><h2>Bounty board</h2><p class="small mute" style="margin-top:4px">New bounties every Monday. Real training, real gold.</p>
+  ${B.map(b=>`<div class="bt"><div><b>${b.n}</b><div class="small mute">${num(Math.min(b.have,b.need))} / ${num(b.need)} · ${COIN} ${b.g}</div></div>
+   ${b.claimed?'<span class="small mute">Claimed</span>':`<button class="${b.done?'btn gold':'ghost'}" data-act="claim" data-k="${b.key}" data-g="${b.g}" ${b.done?'':'disabled'}>Claim</button>`}
+   <div class="bar"><i style="width:${Math.min(100,b.have/b.need*100).toFixed(0)}%"></i></div></div>`).join('')}</section>`:''}
+  ${tvw==='shop'?`<section class="card"><h2>Merchant</h2><p class="small mute" style="margin-top:4px">Sell what you don't wear. Equipped gear can't be sold.</p>
+  <div class="row" style="margin:10px 0">${junk.length?`<button class="ghost" data-act="sellmany" data-w="junk">Sell ${junk.length} duplicates &amp; weaker items (${COIN} ${sumP(junk)})</button>`:''}${commons.length?`<button class="ghost" data-act="sellmany" data-w="common">Sell all ${commons.length} common (${COIN} ${sumP(commons)})</button>`:''}</div>
+  ${sp.length?sp.map(it=>{const [tc,tl]=itemTag(it);return `<div class="sl"><button class="ic r-${it.r}" data-act="item" data-id="${it.id}" aria-label="Inspect ${esc(it.name)}">${icon(it)}</button><div><b class="${it.r}">${esc(it.name)}</b><span class="small mute">${SLOT[it.slot].n} · ilvl ${it.il}</span> <span class="tg ${tc}">${tl}</span>${abLine(it)}</div>
+   <div class="row" style="gap:6px">${tc==='up'?`<button class="btn" data-act="equip" data-id="${it.id}">Equip</button>`:''}<button class="ghost" data-act="sell" data-id="${it.id}">Sell <span class="price">${sellP(it)}</span></button></div></div>`}).join(''):'<p class="mute">Your bags hold only what you\u2019re wearing. Open chests to find loot.</p>'}</section>
+  <section class="card"><h2>Shop</h2><p class="small mute" style="margin-top:4px">Fresh stock every day · new stock in <b>${untilMidnight()}</b>. Chests open right away.</p><div class="shop" style="margin-top:10px">
+  ${['wood','iron','gilded'].map(t=>`<div class="card">${chestSVG(t)}<b style="display:block">${TIER[t].n}</b><button class="${g>=CHESTP[t]?'btn gold':'ghost'}" data-act="buychest" data-v="${t}" ${g>=CHESTP[t]?'':'disabled'} style="margin-top:6px">${COIN} ${CHESTP[t]}</button></div>`).join('')}
+  ${D2.items.map((di,i)=>`<div class="card r-${di.r}" style="border-width:2px"><button class="ic" style="width:78px;height:78px;margin:0 auto;display:block;background:none;padding:0" data-act="dailypeek" data-i="${i}" aria-label="Preview ${esc(di.name)}">${icon(di)}</button><b class="${di.r}" style="display:block;line-height:1.2">${esc(di.name)}</b><span class="small mute">${SLOT[di.slot].n} · ilvl ${di.il}</span>${abLine(di)}
+   ${D2.sold.includes(i)?'<p class="small mute">Sold. Back tomorrow.</p>':`<button class="${g>=DAILYP[di.r]?'btn gold':'ghost'}" data-act="buydaily" data-i="${i}" ${g>=DAILYP[di.r]?'':'disabled'} style="margin-top:6px">${COIN} ${DAILYP[di.r]}</button>`}</div>`).join('')}</div></section>`:''}`}
+
+/* ---------- side quests, tavern, pets, boss ---------- */
+// [id, name, amount, unit, body areas it loads]
+const AREAS={hip:'Hip',knee:'Knee',back:'Lower back',shoulder:'Shoulder',elbow:'Elbow',wrist:'Wrist / hand',neck:'Neck',ankle:'Ankle / foot'};
+const SQ=[['pushup','Push-ups',10,'reps',['shoulder','wrist','elbow']],['wallpush','Wall push-ups',15,'reps',['shoulder','wrist']],['situp','Sit-ups',15,'reps',['back','hip','neck']],['crunch','Crunches',20,'reps',['neck','back','hip']],
+['plank','Plank',30,'seconds',['shoulder','back','hip']],['squat','Bodyweight squats',20,'reps',['knee','hip','ankle','back']],['lunge','Lunges',10,'each leg',['knee','hip','ankle']],['jacks','Jumping jacks',30,'reps',['knee','ankle','hip']],
+['bridge','Glute bridges',15,'reps',['hip','back']],['burpee','Burpees',5,'reps',['knee','hip','ankle','wrist','shoulder','back']],['stairs','Climb stairs',3,'flights',['knee','hip','ankle']],['walk','Brisk walk',15,'minutes',['hip','knee','ankle']],
+['chairdip','Chair dips',10,'reps',['shoulder','elbow','wrist']],['seatpress','Seated dumbbell press',12,'reps',['shoulder','elbow']],['seatcurl','Seated biceps curls',15,'reps',['elbow','wrist']],
+['pullapart','Band pull-aparts',20,'reps',['shoulder']],['armcircle','Arm circles',30,'seconds each way',['shoulder']],['grip','Grip squeezes',30,'each hand',['wrist']],['shrug','Seated shrugs',20,'reps',['neck']],
+['chest','Doorway chest stretch',30,'seconds each side',['shoulder']],['neck','Gentle neck & shoulder rolls',60,'seconds',['neck']],['breath','Box breathing',2,'minutes',[]],['water','Drink a glass of water',1,'glass',[]],
+['ankle','Ankle pumps',20,'reps each',['ankle']],['tricep','Seated overhead triceps extension',12,'reps',['shoulder','elbow']],['wrist','Wrist curls',15,'each hand',['wrist']],['seatrow','Seated band rows',15,'reps',['shoulder','elbow']],
+['punch','Seated shadow boxing',60,'seconds',['shoulder','elbow','wrist']],['calfseat','Seated calf raises',20,'reps',['ankle']],['toes','Seated toe taps',30,'reps',['ankle','knee']]];
+const EXA={squat:['knee','hip','back'],dead:['back','hip'],bench:['shoulder','wrist','elbow'],ohp:['shoulder','back','elbow'],row:['back','shoulder'],rdl:['back','hip'],front:['knee','hip','wrist'],incdb:['shoulder'],dbsp:['shoulder','elbow'],
+dbb:['shoulder'],dips:['shoulder','elbow','wrist'],lat:['shoulder'],fly:['shoulder'],tpd:['elbow'],pull:['shoulder','elbow'],pd:['shoulder'],crow:['back'],dbrow:['back','shoulder'],face:['shoulder'],curl:['elbow','wrist'],ham:['elbow','wrist'],
+lp:['knee','hip'],lc:['knee'],le:['knee'],bss:['knee','hip','ankle'],hip:['hip','back'],calf:['ankle'],lunge:['knee','hip','ankle'],goblet:['knee','hip'],kb:['back','hip'],farmer:['wrist','back'],plank:['shoulder','back'],hlr:['hip','shoulder'],cc:['back','neck']};
+const avoidHit=tags=>S.recovery?(tags||[]).filter(t=>(S.avoid||[]).includes(t)):[];
+const SQG={pushup:'pushup',crunch:'crunchex',plank:'plank',squat:'bwsquat',lunge:'bwlunge',bridge:'glutebr',chairdip:'chairdip',seatpress:'dbsp',seatcurl:'curl',tricep:'tpd',seatrow:'crow',calfseat:'calfbw'};
+const SQT={wallpush:['Stand an arm\u2019s length from a wall, hands on it at shoulder height.','Bend your elbows to bring your chest toward the wall, body straight.','Push back to start.'],
+situp:['Lie on your back, knees bent, feet flat.','Curl all the way up to sitting, leading with your chest.','Lower slowly. Hands across your chest, not pulling your neck.'],
+jacks:['Stand tall, feet together, arms at your sides.','Jump your feet wide while raising your arms overhead.','Jump back to start. Step it out instead of jumping for low impact.'],
+burpee:['Squat down and put your hands on the floor.','Step or jump your feet back to a plank, then back in.','Stand and reach up (add a small jump if you like).'],
+stairs:['Walk up a flight at a steady pace, using the rail if you need it.','Walk down carefully.','That\u2019s one flight.'],walk:['Walk at a pace where you can talk but not sing.','Swing your arms and stand tall.','Indoors laps count too.'],
+pullapart:['Hold a resistance band in front of you at shoulder height, arms straight.','Pull the band apart until it touches your chest, squeezing your shoulder blades.','Return slowly. No band? Squeeze your shoulder blades together and hold for 3 seconds instead.'],
+armcircle:['Arms straight out to the sides at shoulder height.','Make small circles forward, gradually bigger.','Switch direction halfway.'],
+grip:['Squeeze a tennis ball, stress ball or rolled towel as hard as is comfortable.','Hold for a second, then release.','Repeat on the other hand.'],
+shrug:['Sit tall with arms hanging (holding light weights is optional).','Lift your shoulders straight up toward your ears.','Pause, then lower slowly. No rolling.'],
+chest:['Stand in a doorway with your forearm on the frame, elbow at shoulder height.','Step forward gently until you feel a stretch across your chest.','Hold, breathe, then switch sides. Never push into pain.'],
+neck:['Sit tall and slowly roll your shoulders backward, then forward.','Tilt your ear toward each shoulder and hold for a few breaths.','Slow, gentle movement only.'],
+breath:['Breathe in through your nose for 4 seconds.','Hold for 4, breathe out for 4, hold for 4.','Repeat. Great for stress and recovery.'],water:['Drink a full glass of water.','Bonus points for doing it before your next coffee.','Hydration helps recovery.'],
+ankle:['Sit or lie with your legs out.','Point your toes away, then pull them back toward you.','Smooth and steady, both feet.'],
+wrist:['Sit with your forearm resting on your thigh, palm up, holding a light weight or water bottle.','Curl your wrist up, then lower slowly.','Switch hands.'],
+punch:['Sit tall, fists up by your chin.','Throw light, quick punches forward, alternating hands.','Keep your core tight and breathe.'],toes:['Sit tall with feet flat.','Tap your toes up and down quickly, heels staying down.','Keep it light and rhythmic.']};
+function sqInfo(id){const s=sqById(id),gid=SQG[id],g=gid&&GUIDE[gid];
+  modal(`<div class="mh"><h2>${esc(s[1])}</h2><button class="ghost" data-act="close">Close</button></div><p class="kick" style="margin-top:4px">${s[2]} ${s[3]}${s[4].length?` \u00b7 uses ${s[4].map(a=>AREAS[a].toLowerCase()).join(', ')}`:''}</p>
+  ${g?`${g.noAnim?'':`<div class="demo-big"><svg viewBox="${vbOf(gid)}" data-demo="${gid}" role="img" aria-label="Animated demo"></svg></div>`}<ol class="steps">${g.s.map(x=>`<li>${x}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>`
+  :`<ol class="steps">${(SQT[id]||['Move slowly and with control.','Stop if anything hurts.']).map(x=>`<li>${x}</li>`).join('')}</ol>`}<p class="small mute">Go at your own pace, and skip anything that doesn't feel right today.</p>`,true)}
+const SQR={xp:20,g:5,dmg:15},SQB={xp:40,g:10,dmg:20},SQX={dmg:5,per:3,cap:3};
+const sqById=id=>SQ.find(s=>s[0]===id);
+const sqPool=()=>SQ.filter(s=>!avoidHit(s[4]).length);
+function board(){const d=today(),pool=sqPool(),n=S.reroll[d]||0,out=[],salt=S.recovery?(S.avoid||[]).join(''):'';let i=0;while(out.length<Math.min(3,pool.length)&&i<99){const s=pool[hash(d+':'+n+':'+i+salt)%pool.length];if(!out.includes(s))out.push(s);i++}return out}
+const sideToday=()=>S.side.filter(x=>x.d===today());
+function petMult(){return S.pet&&happy(S.pet)>=50?1.1:1}
+function checkWeekly(){const wk=weekKey(today());if(!S.weekChest[wk]&&(weekProg()[wk]||0)>=S.hero.days){S.weekChest[wk]=1;return true}return false}
+let toastT=null,D_more=false,D_area=false;function toast(html){const t=$('#toast');t.innerHTML=html;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+const lvChest=l=>l%10===0?'gilded':l%5===0?'iron':'wood';
+function grant(xp,gold,why){xp=Math.round(xp*petMult());gold=Math.round(gold*(1+bonus('gold')/100));const before=lvl(S.xp);S.xp+=xp;S.gold=(S.gold||0)+gold;const after=lvl(S.xp),ch=[];for(let l=before+1;l<=after;l++)ch.push(lvChest(l));
+  checkAch().forEach(()=>ch.push('gilded'));if(checkWeekly())ch.push('iron');const np=checkPets();S.chests.push(...ch);save();
+  toast(`<b>${why}</b> +${xp} XP · ${COIN} +${gold}${after>before?` · <b>Level ${after}!</b>`:''}${ch.length?` · ${ch.length} chest${ch.length>1?'s':''}`:''}${np.length?` · New companion: ${PETS[np[0]].n}!`:''}`)}
+function vSide(){const B=board(),T=sideToday(),done=id=>T.some(x=>x.id===id&&x.b),all=B.every(s=>done(s[0])),bonus=T.some(x=>x.id==='_clear'),extra=T.filter(x=>x.x).length,d=today();
+  return `<section class="card side"><div class="row" style="justify-content:space-between"><h2>Side quests <!--MV--></h2><button class="chipb ${S.recovery?'on':''}" data-act="recov" data-v="${S.recovery?0:1}">Recovery mode ${S.recovery?'on':'off'}</button></div>
+  <p class="small mute" style="margin:4px 0 8px">Small things, any time. Each one is worth about a set: +${SQR.xp} XP and ${COIN} ${SQR.g}. Clear all three for +${SQB.xp} XP, ${COIN} ${SQB.g} and a pet treat.</p>${S.recovery?`<p class="small" style="margin:0 0 8px">Protecting: <b>${(S.avoid||[]).map(a=>AREAS[a]).join(', ')||'nothing yet'}</b> \u00b7 <button class="xn" data-act="areaopen">${D_area||!(S.avoid||[]).length?'done':'change'}</button></p>${D_area||!(S.avoid||[]).length?`<div class="chips" style="margin-bottom:10px">${Object.entries(AREAS).map(([k,n])=>`<button class="chipb ${(S.avoid||[]).includes(k)?'on':''}" data-act="area" data-v="${k}">${n}</button>`).join('')}</div>`:''}`:''}
+  ${B.map(s=>`<div class="sq ${done(s[0])?'ok':''}"><div><b>${s[1]} <button class="info" data-act="sqinfo" data-id="${s[0]}" aria-label="How to do ${s[1]}">i</button></b><span class="small mute">${s[2]} ${s[3]}</span></div>${done(s[0])?'<span class="tick">✓ Done</span>':`<button class="btn" data-act="sqdone" data-id="${s[0]}">Done</button>`}</div>`).join('')}
+  <div class="row" style="margin-top:10px">${all?(bonus?'<span class="small mute">Board cleared. New side quests tomorrow.</span>':''):`${(S.reroll[d]||0)<1&&!T.some(x=>x.b)?'<button class="ghost add" data-act="reroll">Swap for different ones</button>':''}`}</div>
+  <details class="more" ${D_more?'open':''}><summary>Do something else \u00b7 ${extra%SQX.per}/${SQX.per} toward a side-quest reward${Math.floor(extra/SQX.per)>=SQX.cap?' (daily max reached)':''}</summary><p class="small mute" style="margin:6px 0 0">Every ${SQX.per} activities you log here earn one side quest's reward. Each one still counts as an active day.</p><div class="sqx">${sqPool().map(s=>`<span class="sqxi"><button class="chipb" data-act="sqx" data-id="${s[0]}">${s[1]} \u00b7 ${s[2]} ${s[3]}</button><button class="info" data-act="sqinfo" data-id="${s[0]}" aria-label="How to do ${s[1]}">i</button></span>`).join('')}</div></details></section>`}
+const BOSSES=[{m:'Skeleton_Minion',n:'Rattlebones the Minion'},{m:'Skeleton_Warrior',n:'Sir Grimhelm'},{m:'Skeleton_Rogue',n:'Whisperbone the Sniper'},{m:'Skeleton_Mage',n:'Hexmaw the Bonecaller'}];
+function bossWeek(){const wk=weekKey(today()),B=BOSSES[hash(wk)%BOSSES.length],hp=S.recovery?450:160*S.hero.days;let dmg=0;
+  weekLogs().forEach(l=>{l.ex.forEach(e=>dmg+=e.sets.length*10);dmg+=(l.prs?.length||0)*50});const bb=1+bonus('boss')/100;
+  S.side.filter(x=>weekKey(x.d)===wk).forEach(x=>dmg+=x.id==='_clear'?SQB.dmg:x.x?SQX.dmg:SQR.dmg);
+  Object.entries(S.tavern).forEach(([d,t])=>{if(weekKey(d)===wk&&t.pt)dmg+=30});
+  (S.walks||[]).forEach(w=>{if(weekKey(w.d)===wk)dmg+=Math.floor((w.c||0)/2)});
+  dmg=Math.round(dmg*bb);const st=S.boss[wk]||{};return{wk,...B,hp,dmg:Math.min(dmg,hp),dead:dmg>=hp,claimed:!!st.claimed,seen:st.seen||0}}
+function vBossCard(){const b=bossWeek(),pc=100-b.dmg/b.hp*100;
+  return `<section class="card boss"><div class="row" style="justify-content:space-between;align-items:start"><div><p class="kick">Boss of the week <!--MV--></p><h2>${b.n}</h2></div>${b.dead?(b.claimed?'<span class="tg dup">Defeated</span>':'<span class="tg up">Defeated! Claim loot</span>'):''}</div>
+  <div class="hp"><i style="width:${pc.toFixed(1)}%"></i><span>${num(b.hp-b.dmg)} / ${num(b.hp)} HP</span></div>
+  <p class="small mute" style="margin:6px 0 10px">Every set you finish hits for 10, PRs crit for 50, side quests for ${SQR.dmg}, PT sessions for 30 and walks for 1 every 2 minutes. Beat it by Sunday night for a gilded chest and ${COIN} 100.</p>
+  <button class="btn" data-act="boss">Enter the dungeon</button></section>`}
+function bossModal(){const b=bossWeek(),fresh=b.dmg-b.seen,pc=100-b.dmg/b.hp*100;
+  modal(`<div class="mh"><h2>${b.n}</h2><button class="ghost" data-act="close">Close</button></div><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="boss"></div><div class="ph">${H3fail?'':'Descending…'}</div></div>
+  <div class="hp"><i style="width:${pc.toFixed(1)}%"></i><span>${num(b.hp-b.dmg)} / ${num(b.hp)} HP</span></div>
+  <p>${fresh>0?`<b>You hit for ${num(fresh)} damage</b> since your last visit.`:b.dead?'The boss is down.':'Train to deal damage, then come back to watch it land.'}</p>
+  ${b.dead&&!b.claimed?`<button class="btn gold" data-act="bossclaim">Claim: gilded chest + ${COIN} 100</button>`:''}`,true);
+  if(fresh>0){S.boss[b.wk]={...(S.boss[b.wk]||{}),seen:b.dmg};save();setTimeout(()=>{if(H3&&!$('#modal').hidden)H3.hitBoss(b.dead)},1300)}}
+function vTavern(){const t=S.tavern[today()]||{};
+  return `<section class="card"><h2>The Hearth &amp; Hound tavern</h2><p class="small mute" style="margin-top:4px">Recovery counts. Log it here once a day. Both count as an active day.</p>
+  <div class="bt"><div><b>Log a PT or mobility session</b><div class="small mute">Your physical therapy, stretching or rehab work · +60 XP · ${COIN} 15 · 30 boss damage</div></div>${t.pt?'<span class="small mute">Logged today</span>':'<button class="btn" data-act="pt">Log it</button>'}</div>
+  ${t.pt?'':'<input id="ptNote" placeholder="What did you do? (optional)" style="width:100%;margin-top:6px" maxlength="80">'}
+  ${t.pt&&t.note?`<p class="small mute">"${esc(t.note)}"</p>`:''}
+  <div class="bt"><div><b>Rest by the fire</b><div class="small mute">A planned rest day · +15 XP · your pet perks up</div></div>${t.rest?'<span class="small mute">Rested today</span>':'<button class="ghost" data-act="rest">Rest</button>'}</div>
+  <div class="bt"><div><b>Pet treats</b><div class="small mute">You have ${S.treats} treat${S.treats===1?'':'s'} and ${S.feasts} feast${S.feasts===1?'':'s'}</div></div><div class="row" style="gap:6px"><button class="${S.gold>=10?'btn':'ghost'}" data-act="buytreat" data-v="t" ${S.gold>=10?'':'disabled'}>Treat ${COIN} 10</button><button class="${S.gold>=35?'btn':'ghost'}" data-act="buytreat" data-v="f" ${S.gold>=35?'':'disabled'}>Feast ${COIN} 35</button></div></div></section>`}
+const pd=k=>S.petData[k]||(S.petData[k]={name:'',fed:0,bond:0});
+const happy=k=>Math.max(0,Math.min(100,Math.round(100-(Date.now()-(pd(k).fed||0))/36e5*3/(1+bonus('pet')/100))));
+const bondL=k=>Math.floor(Math.sqrt((pd(k).bond||0)/20))+1;
+function vPetCare(){if(!S.pet)return '';const k=S.pet,P=pd(k),hp=happy(k),mood=hp>=80?'Delighted':hp>=50?'Happy':hp>=20?'Peckish':'Hungry';
+  return `<div class="card petcare"><div class="row" style="justify-content:space-between"><div><b style="font-size:20px">${esc(P.name||PETS[k].n)}</b><div class="small mute">Bond level ${bondL(k)} · ${mood}${hp>=50?' · +10% XP while happy':''}</div></div>
+  <input data-act="petname" value="${esc(P.name)}" placeholder="Name your ${PETS[k].n.toLowerCase()}" maxlength="16" aria-label="Pet name" style="width:170px"></div>
+  <div class="hp mood"><i style="width:${hp}%"></i><span>Happiness ${hp}%</span></div>
+  <div class="row" style="margin-top:10px"><button class="${S.treats?'btn gold':'ghost'}" data-act="feed" data-v="t" ${S.treats?'':'disabled'}>Give a treat (${S.treats})</button><button class="${S.feasts?'btn gold':'ghost'}" data-act="feed" data-v="f" ${S.feasts?'':'disabled'}>Serve a feast (${S.feasts})</button><a class="small" href="#town">Buy more at the tavern</a></div></div>`}
+function burst(host,r){const c=TRIM[r]||'#ffd66b';for(let i=0;i<14;i++){const s=document.createElement('i');s.className='spark';s.style.cssText=`left:${50+(Math.random()*30-15)}%;top:55%;background:${c};--dx:${(Math.random()*2-1)*120}px;--dy:${-60-Math.random()*120}px;animation-delay:${Math.random()*.2}s`;host.appendChild(s);setTimeout(()=>s.remove(),1400)}}
+function hearts(){const st=$('#view .stage');if(!st)return;for(let i=0;i<8;i++){const s=document.createElement('i');s.className='heart';s.textContent='♥';s.style.cssText=`left:${55+Math.random()*25}%;top:${50+Math.random()*15}%;animation-delay:${i*.12}s`;st.appendChild(s);setTimeout(()=>s.remove(),2200)}}
+
+const NPCL={shop:["Finest steel in Brightforge. Mostly.","Back from the gym? You look stronger already.","Sell me your spares \u2014 I don't judge.","Fresh stock every morning, friend."],
+ shopBuy:["Excellent choice!","May it serve you well.","Pleasure doing business."],shopSell:["I'll give it a good home.","Hm. I can work with this.","Coin for your trouble."],
+ tavern:["Pull up a stool, hero.","Rest is training too, you know.","Your companion's been asking about you.","Bounties are on the board by the door."],
+ forge:["Mind the sparks.","Bring me three of a kind and I'll make you something better.","Steel remembers every swing. So do muscles."],reforge:["Hah! Fresh from the anvil.","Careful, it's still warm."],
+ pt:["Proud of you. Rehab is the hard part.","Slow and steady wins the war."],rest:["Feet up. You earned it."],treat:["The good stuff. Your companion will love it."],claim:["Hah! The board pays its debts."]};
+let npcSay=null;const npcLine=v=>{const l=npcSay||pick(NPCL[v]);npcSay=null;return l};
+function npcReact(kind,anim){npcSay=pick(NPCL[kind]);if(H3&&H3.npcAct)setTimeout(()=>H3.npcAct(anim||'Interact'),200)}
+/* ---------- 3D bridge ---------- */
+let H3=window.Hero3D||null,pend3d=null,H3fail=false,portraitURL=null;try{portraitURL=localStorage.getItem('ironbound-portrait')}catch(e){}
+addEventListener('hero3d-ready',()=>{H3=window.Hero3D;mount3D()});
+addEventListener('hero3d-fail',()=>{H3=null;H3fail=true;document.querySelectorAll('.stage .ph').forEach(e=>e.textContent='3D couldn\u2019t load on this device')});
+addEventListener('hero3d-portrait',e=>{portraitURL=e.detail;try{localStorage.setItem('ironbound-portrait',portraitURL)}catch(x){}const p=document.querySelector('.portrait');if(p)p.innerHTML=`<img src="${portraitURL}" alt="">`;makePic()});
+const gearSpec=G=>{const w=i=>i?{art:i.art,r:i.r,t:i.t}:null;return{head:!!G.head,cape:!!G.cape,weapon:w(G.weapon),offhand:w(G.offhand)}};
+function spec3D(h){const k=h.dataset.h3d;let G,model,pet;
+  if(k==='member'){const m=roster().find(x=>x.id===h.dataset.id);if(m)return{model:m.model,head:m.head,cape:m.cape,weapon:m.weapon,offhand:m.offhand,dye:m.dye,shave:m.shave,pet:m.pet,aura:m.aura,portrait:false,showItem:null}}
+  if(k==='town'){const v=h.dataset.v;return{scene:v,npc:v==='shop'?'Rogue':v==='forge'?'Knight':'Barbarian',model:null,portrait:false}}
+  if(k==='chest'||k==='boss'){const bw=k==='boss'?bossWeek():null;return{scene:'dungeon',model:S.hero.model||DEFM[S.hero.cls],dye:S.hero.dye||{},shave:!!S.hero.shave,...gearSpec(eqGear()),pet:null,aura:null,portrait:false,chest:k==='chest'?h.dataset.t:null,boss:bw?{model:bw.m,dead:bw.dead}:null}}
+  if(k==='creator'){G=creator==='new'||D.cls!==S.hero.cls?kitGear(D.cls):eqGear();model=D.model;var dye=D.dye,shave=D.shave;pet=creator==='new'?(D.cls==='ranger'?'wolf':null):S.pet}
+  else{G=eqGear();if(k==='try'){const it=S.inv.find(i=>i.id===h.dataset.id);if(it){G={...G,[it.slot]:it};if(it.slot==='ring'||it.slot==='neck')var show={art:it.art,c:it.c,t:it.t,r:it.r}}}model=S.hero.model||DEFM[S.hero.cls];pet=S.pet}
+  const best=Object.values(G).map(i=>i.r).sort((a,b)=>RORD.indexOf(a)-RORD.indexOf(b))[0],w=i=>i?{art:i.art,r:i.r,t:i.t}:null;
+  return{model,head:!!G.head,cape:!!G.cape,weapon:w(G.weapon),offhand:w(G.offhand),dye:typeof dye!=='undefined'?dye:(S.hero?.dye||{}),shave:typeof shave!=='undefined'?!!shave:!!S.hero?.shave,pet:pet||null,aura:['rare','epic','legendary'].includes(best)?TRIM[best]:null,portrait:k==='hero',showItem:typeof show!=='undefined'?show:null}}
+function mount3D(){if(!H3)return;const m=$('#modal'),host=(!m.hidden&&m.querySelector('[data-h3d]'))||(m.hidden?$('#view [data-h3d]'):null);
+  if(!host){H3.unmount();return}const a=pend3d;pend3d=null;try{H3.mount(host,spec3D(host),a)}catch(e){console.warn(e)}}
+
+/* ---------- modals ---------- */
+function modal(html,wide){const m=$('#modal'),was=!m.hidden,old=m.firstElementChild,st=was&&old?old.scrollTop:0;
+  m.innerHTML=`<div class="card ${wide?'wide':''} ${was?'':'anim'}" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;
+  if(was&&wide)m.firstElementChild.scrollTop=st;if(!was){m.querySelector('button')?.focus();if(!/-x$/.test(location.hash)){try{ignoreHash=true;location.hash='#'+tab+'-x';modalHash=true}catch(e){ignoreHash=false}}}scanDemos();mount3D()}
+function closeModal(){if($('#modal').hidden)return;$('#modal').hidden=true;TD=null;scanDemos();mount3D();if(modalHash){modalHash=false;ignoreHash=true;history.back()}}
+function chestModal(){if(!S.chests.length){closeModal();return}const t=S.chests[0],n=S.chests.length;
+  modal(`<p class="kick">${n} chest${n>1?'s':''} waiting</p><h2>${TIER[t].n}</h2>${H3?`<div class="stage sm" id="cw3" style="margin:10px 0"><div class="h3d" data-h3d="chest" data-t="${t}"></div><div class="ph">Lighting the torches\u2026</div></div>`:`<div class="chestwrap" id="cw">${chestSVG(t)}</div>`}<p class="small mute">${TIER[t].o.map(([r,w])=>`${w}% ${r}`).join(' · ')}<br>Your level caps loot at <b>${cap(rcap())}</b>${nextUnlock()?` \u00b7 ${nextUnlock()}`:''}</p><button class="btn gold" data-act="openChest">Open the chest</button>`)}
+function reveal(it,t){const G={...eqGear(),[it.slot]:it},more=S.chests.length;
+  modal(`<p class="kick">From the ${TIER[t].n}</p><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="try" data-id="${it.id}"></div><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div></div><h2 class="${it.r}">${esc(it.name)}</h2>
+  <p class="mute" style="margin:6px 0 4px">${cap(it.r)} · ${SLOT[it.slot].n} · item level ${it.il}</p><p class="flav">${esc(itemDesc(it))}</p>${abLine(it)}<div style="height:12px"></div>
+  <div class="row" style="justify-content:center"><button class="btn gold" data-act="equip" data-id="${it.id}" data-next="1">Equip${more?' & open next':''}</button><button class="ghost" data-act="${more?'nextChest':'close'}">${more?'To bags, open next':'Put in bags'}</button></div>`)}
+function itemModal(id){const it=S.inv.find(i=>i.id===id);if(!it)return closeModal();const on=S.gear[it.slot]===it.id,G={...eqGear(),[it.slot]:it};
+  const two=it.slot==='offhand'&&G.weapon&&['staff','bow'].includes(G.weapon.art);
+  modal(`<div class="stage sm" style="margin-bottom:10px"><div class="h3d" data-h3d="try" data-id="${it.id}"></div><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div></div><h2 class="${it.r}">${esc(it.name)}</h2><p class="mute" style="margin:6px 0 14px">${cap(it.r)} · ${SLOT[it.slot].n} · item level ${it.il}${two?'<br>Hidden while a two-handed staff or bow is equipped':''}</p><p class="flav">${esc(itemDesc(it))}</p>${abLine(it)}<div style="height:12px"></div>
+  <div class="row" style="justify-content:center">${on?`<button class="ghost" data-act="unequip" data-s="${it.slot}">Unequip</button>`:`<button class="btn gold" data-act="equip" data-id="${it.id}">Equip</button>`}<button class="ghost danger" data-act="discard" data-id="${it.id}">Discard</button><button class="ghost" data-act="close">Close</button></div>`)}
+function slotModal(s){const its=S.inv.filter(i=>i.slot===s).sort(byR);
+  modal(`<h2>${SLOT[s].n}</h2>${its.length?`<div class="bag" style="margin:14px 0">${its.map(it=>`<button class="r-${it.r} ${S.gear[s]===it.id?'eq':''}" data-act="item" data-id="${it.id}" aria-label="${esc(it.name)}">${icon(it)}</button>`).join('')}</div>`:'<p class="mute">Nothing for this slot yet. Chests will change that.</p>'}
+  <div class="row" style="justify-content:center">${S.gear[s]?`<button class="ghost" data-act="unequip" data-s="${s}">Unequip</button>`:''}<button class="ghost" data-act="close">Close</button></div>`)}
+function settingsModal(){if(!TD)TD={goal:S.hero.goal,days:S.hero.days,exp:S.hero.exp,units:S.hero.units};
+  const ch=(k,v,l)=>`<button class="chipb ${TD[k]===v?'on':''}" data-act="tset" data-k="${k}" data-v="${v}">${l}</button>`,same=['goal','days','exp','units'].every(k=>TD[k]===S.hero[k]);
+  modal(`<div class="mh"><h2>Settings</h2><button class="ghost" data-act="close">Close</button></div>
+  <h3>Banner color</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${(S.theme||'pine')===k?'on':''}" data-act="theme" data-v="${k}"><i style="background:${t[1]}"></i>${t[0]}</button>`).join('')}</div>
+  ${FS_OK?`<h3>App mode</h3><p class="small mute" style="margin-top:0">Full screen hides the browser and Claude bars so Ironbound fills your phone. The back button leaves full screen first.</p><div class="chips"><button class="chipb ${document.fullscreenElement?'on':''}" data-act="fs">${document.fullscreenElement?'Exit full screen':'Go full screen now'}</button><button class="chipb ${S.autoFs?'on':''}" data-act="autofs">${S.autoFs?'✓ ':''}Full screen on first tap</button></div>`:''}
+  <h3>Light or dark</h3><div class="chips">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="chipb ${(S.mode||'auto')===v?'on':''}" data-act="mode" data-v="${v}">${l}</button>`).join('')}</div>
+  <h3>Training goal</h3><p class="small mute" style="margin-top:0">Separate from your class, so a Ranger can train for anything. Updating rewrites your plan; history, XP and gear stay.</p>
+  <div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button class="goal ${TD.goal===k?'on':''}" data-act="tset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
+  <h3>Recovery mode</h3><p class="small mute" style="margin-top:0">For injuries or time off: side quests stay hip- and joint-friendly, and your weekly goal counts active days instead of gym quests. Follow your doctor's or PT's guidance first.</p>
+  <div class="chips"><button class="chipb ${S.recovery?'on':''}" data-act="recov" data-v="1">On</button><button class="chipb ${S.recovery?'':'on'}" data-act="recov" data-v="0">Off</button></div>
+  ${S.recovery?`<p class="small" style="margin:10px 0 6px"><b>What should we protect?</b> Pick every area that's hurt. Side quests that load them disappear, and gym exercises that use them get flagged.</p><div class="chips">${Object.entries(AREAS).map(([k,n])=>`<button class="chipb ${(S.avoid||[]).includes(k)?'on':''}" data-act="area" data-v="${k}">${n}</button>`).join('')}</div>`:''}
+  <h3>Days per week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div>
+  <h3>Experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months')}</div>
+  <h3>Units</h3><div class="chips">${ch('units','lb','lb')}${ch('units','kg','kg')}</div><p class="small mute">Switching units relabels; past entries keep their numbers.</p>
+  <button class="btn gold" data-act="applyTraining" ${same?'disabled':''}>Update my plan</button>${S.active?'<p class="small mute">Updating ends the quest in progress.</p>':''}
+  <h3>Character</h3><button class="ghost" data-act="editLook">Change appearance, race or class</button>
+  <h3>Backup</h3><p class="small mute" style="margin-top:0">${dbDoc?'Progress saves to your Claude account automatically.':'Progress is saved in this browser. Copy a backup now and then.'}</p>
+  <div class="row"><button class="ghost" data-act="export">Copy backup</button><button class="ghost" data-act="showImport">Restore</button><button class="ghost danger" data-act="reset">Start over</button></div><div id="io"></div>`,true)}
+
+let restT=null,restEnd=0,restLen=90;
+function rest(sec){restLen=sec;restEnd=Date.now()+sec*1000;$('#rest').hidden=false;clearInterval(restT);tick();restT=setInterval(tick,500)}
+function tick(){const left=Math.max(0,Math.round((restEnd-Date.now())/1000));$('#restTxt').textContent=left?`Rest ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Rested — next set!';$('#restFill').style.width=Math.min(100,left/restLen*100)+'%';if(!left)clearInterval(restT)}
+
+/* ---------- actions ---------- */
+function checkAch(){const got=[],give=id=>{if(!S.ach[id]){S.ach[id]=today();got.push(id)}};const q=S.logs.length,L=lvl(S.xp),b=bests(S.logs);
+  if(q>=1)give('first');if(q>=10)give('q10');if(q>=50)give('q50');if(q>=100)give('q100');if(L>=10)give('l10');if(L>=60)give('l60');
+  if(S.logs.some(l=>l.prs?.length))give('pr');if(S.weights.length>=5)give('w5');if((S.walks||[]).reduce((a,w)=>a+w.m,0)>=1200)give('road');if(streak()>=4)give('streak4');
+  if(volume(S.logs)>=(U()==='kg'?45000:100000))give('vol');if(['squat','bench','dead'].every(k=>b[k])&&b.squat.w+b.bench.w+b.dead.w>=(U()==='kg'?455:1000))give('club');return got}
+function checkPets(){const got=[],give=k=>{if(!S.pets[k]){S.pets[k]=today();got.push(k)}},prs=S.logs.reduce((a,l)=>a+(l.prs?.length||0),0),st=streak();
+  if(st>=2)give('wolf');if(S.logs.length>=3)give('cat');if(lvl(S.xp)>=5)give('dog');if(st>=3)give('eagle');if(prs>=5)give('piranha');
+  if(got.length&&!S.pet)S.pet=got[0];return got}
+function finish(){const a=S.active,done=a.ex.map(e=>({id:e.id,lo:e.lo,sets:e.sets.filter(s=>s.done).map(s=>({w:Number(s.w)||0,r:Number(s.r)||0}))})).filter(e=>e.sets.length);
+  if(!done.length){modal('<h2>No sets logged</h2><p>Tick at least one set before completing the quest.</p><button class="btn" data-act="close">Back to the quest</button>');return}
+  const prior=bests(S.logs),prs=[];let xp=100;const pm=petMult();
+  done.forEach(e=>{e.sets.forEach(s=>xp+=10+(s.r>=e.lo?5:0));const m=Math.max(0,...e.sets.filter(s=>s.w>0).map(s=>e1(s.w,s.r)));if(prior[e.id]&&m>prior[e.id].e1){prs.push(e.id);xp+=50}});
+  xp=Math.round(xp*pm);const before=lvl(S.xp),dn=S.program[a.day].name;
+  S.logs.push({id:rid(),date:today(),day:dn,where:a.home?'home':'gym',ex:done.map(e=>({id:e.id,sets:e.sets})),xp,prs,gold:Math.round((25+done.reduce((a,e)=>a+e.sets.length,0)*2+prs.length*15)*(1+bonus('gold')/100))});S.xp+=xp;S.gold=(S.gold||0)+S.logs[S.logs.length-1].gold;S.next=a.day+1;S.active=null;
+  const loot=checkAch(),after=lvl(S.xp),earned=[prs.length?'iron':'wood'];for(let l=before+1;l<=after;l++)earned.push(lvChest(l));loot.forEach(()=>earned.push('gilded'));
+  if(checkWeekly())earned.push('iron');
+  S.chests.push(...earned);save();$('#rest').hidden=true;clearInterval(restT);render();
+  const newPets=checkPets();if(newPets.length)save();pend3d='Jump_Full_Short';
+  modal(`<p class="kick">Quest complete</p><h2>${QN[dn]||esc(dn)}</h2><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="cheer"></div><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div></div><div class="big">+${xp} XP</div><p style="margin:0;font-weight:800;color:var(--goldd)">${COIN} +${S.logs[S.logs.length-1].gold} gold</p>
+   ${newPets.map(p=>`<p><b>New companion: the ${PETS[p].n}!</b><br><span class="small mute">Bring it along from the Hero tab.</span></p>`).join('')}
+   ${after>before?`<p style="font-size:20px"><b>Level up! You are now level ${after}</b>${title(after)!==title(before)?` — new title: <b>${title(after)}</b>`:''}</p>`:''}
+   ${prs.length?`<p><span class="pr">PR</span> ${prs.map(k=>esc(EX[k].n)).join(', ')}</p>`:''}
+   ${loot.map(id=>{const t=ACH.find(x=>x[0]===id);return `<p><b class="${t[3]}">Feat: ${t[1]}</b><br><span class="small mute">${t[2]}</span></p>`}).join('')}
+   <div class="row" style="justify-content:center;margin:8px 0">${earned.map(t=>`<span class="chests"><span class="mini">${chestSVG(t)}</span></span>`).join('')}</div>
+   <p class="small mute">${earned.map(t=>TIER[t].n).join(', ')} earned</p>
+   <div class="row" style="justify-content:center"><button class="btn gold" data-act="nextChest">Open chests</button><button class="ghost" data-act="gotown">Go to town</button><button class="ghost" data-act="close">Later</button></div>`)}
+
+document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
+  if(f.id==='wForm'){const w=Number($('#wIn').value),d=$('#wDate').value||today();if(!(w>0))return;S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,w});const loot=checkAch();loot.forEach(()=>S.chests.push('gilded'));save();render();
+    if(loot.length){const t=ACH.find(x=>x[0]===loot[0]);modal(`<p class="kick">Feat earned</p><h2 class="${t[3]}">${t[1]}</h2><p>${t[2]}</p><div class="chestwrap">${chestSVG('gilded')}</div><div class="row" style="justify-content:center"><button class="btn gold" data-act="nextChest">Open the gilded chest</button><button class="ghost" data-act="close">Later</button></div>`)}}});
+
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='cName'&&D){D.name=t.value;const p=document.querySelector('.creator .plate');if(p)p.firstChild.textContent=t.value||'Your hero';return}
+  const k=t.dataset.w||t.dataset.r;if(!k||!S?.active)return;const [i,j]=k.split('-').map(Number);S.active.ex[i].sets[j][t.dataset.w?'w':'r']=t.value;save()});
+
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.dataset.act==='petname'&&S.pet){pd(S.pet).name=t.value.trim().slice(0,16);save();keep(render);return}
+  if(t.id==='pickDay'){S.next=Number(t.value);save();render()}
+  if(t.id==='chartEx'){S.chartEx=t.value;render()}
+  if(t.dataset.swap!==undefined&&t.value){const i=Number(t.dataset.swap),e=S.active.ex[i],sl=S.program[S.active.day].slots[i],ns=slot(t.value,S.hero.goal,S.hero.exp),g=sugg(t.value,ns.lo,ns.hi);if(S.active.home)sl.id=sl.id;
+    if(!S.active.home){sl.id=t.value;sl.lo=ns.lo;sl.hi=ns.hi}Object.assign(e,{id:t.value,lo:ns.lo,hi:ns.hi,sug:g,sets:e.sets.map(()=>({w:g.w,r:'',done:false}))});save();render()}});
+
+const keep=fn=>{const y=scrollY;fn();scrollTo(0,y)};
+document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();return}
+  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
+  /* creator */
+  if(act==='race'){D.look.race=v;D.look.skin=Math.min(D.look.skin,RACES[v].skins.length-1);if(v==='dwarf'&&D.look.beard===0)D.look.beard=3;keep(render)}
+  if(act==='pcls'){D.cls=v;D.model=DEFM[v];pend3d='Spawn_Ground';keep(render)}
+  if(act==='dye'){D.dye={...(D.dye||{}),[b.dataset.k]:v||null};keep(render)}
+  if(act==='shave'){D.shave=v==='1';keep(render)}
+  if(act==='pmodel'){D.model=v;pend3d='Spawn_Ground';keep(render)}
+  if(act==='cyc'){const k=b.dataset.k,n={skin:RACES[D.look.race].skins.length,hair:HAIR.length,hc:HC.length,beard:BEARD.length,eye:EYE.length}[k];D.look[k]=(D.look[k]+Number(b.dataset.d)+n)%n;keep(render)}
+  if(act==='rand'){const r=pick(Object.keys(RACES));D.look={race:r,skin:Math.floor(Math.random()*6),hair:Math.floor(Math.random()*HAIR.length),hc:Math.floor(Math.random()*HC.length),beard:Math.floor(Math.random()*BEARD.length),eye:Math.floor(Math.random()*EYE.length)};keep(render)}
+  if(act==='dset'){D[b.dataset.k]=b.dataset.k==='days'?Number(v):v;keep(render)}
+  if(act==='createGo'){const name=(D.name||'').trim();if(!name){$('#cErr').textContent='Give your hero a name.';$('#cName').focus();return}
+    if(creator==='new'){portraitURL=null;try{localStorage.removeItem('ironbound-portrait')}catch(e){}S={v:2,xp:0,logs:[],weights:[],ach:{},next:0,inv:[],gear:{},chests:['wood'],weekChest:{},kit:1,gold:0,bounty:{},shop:{},side:[],tavern:{},treats:1,feasts:0,petData:{},boss:{},reroll:{},recovery:false,theme:S?.theme,mode:S?.mode,
+      hero:{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look,goal:D.goal,days:D.days,exp:D.exp,units:D.units},pets:{},pet:null};S.program=buildProgram(D.goal,D.days,D.exp);giveKit(D.cls,true);if(D.cls==='ranger'){S.pets.wolf=today();S.pet='wolf'}
+      creator=null;D=null;save();location.hash='#hero';route();
+      modal(`<p class="kick">Welcome, ${esc(name)}</p><h2>A gift from the guild</h2><div class="chestwrap">${chestSVG('wood')}</div><p>Every quest you finish drops a chest like this one. Better feats, better chests.</p><button class="btn gold" data-act="nextChest">Open it</button>`)}
+    else{const old=S.hero.cls;Object.assign(S.hero,{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look});if(old!==D.cls)giveKit(D.cls,true);if(D.cls==='ranger'&&!S.pets.wolf)S.pets.wolf=today();creator=null;D=null;save();render()}}
+  if(act==='cancelCreate'){creator=null;D=null;render()}
+  if(act==='editLook'){goTab('hero');startCreator('look')}
+  /* quest */
+  if(act==='start'){const di=Number(b.dataset.d),hm=!!b.dataset.home,src=hm?homeDay(S.program[di]):S.program[di];S.active={day:di,home:hm,start:Date.now(),ex:src.slots.map(sl=>{const g=sugg(sl.id,sl.lo,sl.hi);return{id:sl.id,lo:sl.lo,hi:sl.hi,sug:g,sets:Array.from({length:sl.s},()=>({w:g.w,r:'',done:false}))}})};save();render();scrollTo(0,0)}
+  if(act==='done'){const [i,j]=b.dataset.k.split('-').map(Number),e=S.active.ex[i],s=e.sets[j];
+    if(!s.done&&!(Number(s.r)>0)){const inp=document.querySelector(`[data-r="${i}-${j}"]`);inp.focus();inp.placeholder='reps?';return}
+    s.done=!s.done;if(s.done&&j+1<e.sets.length&&e.sets[j+1].w===''&&s.w!=='')e.sets[j+1].w=s.w;save();keep(render);
+    if(s.done){const r=GOALS[S.hero.goal].rest;rest(EX[e.id].big?r[0]:r[1])}}
+  if(act==='addset'){const e=S.active.ex[Number(b.dataset.i)],l=e.sets[e.sets.length-1];e.sets.push({w:l?l.w:'',r:'',done:false});save();keep(render)}
+  if(act==='finish')finish();
+  if(act==='abandon')modal('<h2>Abandon this quest?</h2><p>Sets you logged in this session will be lost.</p><div class="row" style="justify-content:center"><button class="btn" data-act="close">Keep going</button><button class="ghost danger" data-act="abandonYes">Abandon</button></div>');
+  if(act==='abandonYes'){S.active=null;save();closeModal();$('#rest').hidden=true;render()}
+  if(act==='rest30'){restEnd=Math.max(restEnd,Date.now())+30000;restLen+=30;clearInterval(restT);tick();restT=setInterval(tick,500)}
+  if(act==='restskip'){clearInterval(restT);$('#rest').hidden=true}
+  if(act==='del'){if(b.dataset.sure){const l=S.logs.find(x=>x.id===b.dataset.id);if(l){S.xp=Math.max(0,S.xp-l.xp);S.logs=S.logs.filter(x=>x!==l);save();render()}}else{b.dataset.sure=1;b.textContent='Tap again to delete (removes its XP)'}}
+  /* loot */
+  if(act==='stepconnect'){if(!window.IBNative?.connect)return;IBNative.connect().then(ok=>{if(!ok){toast('Ironbound needs permission to read steps. You can allow it in Health Connect.');return}
+    S.stepSync=true;S.stepSince=today();save();keep(render);toast('<b>Steps connected.</b> Today\u2019s steps count from now on.');stepSync(true)}).catch(()=>toast('Health Connect isn\u2019t available on this phone.'));return}
+  if(act==='stepsync'){stepSync(false);return}
+  if(act==='ibapply'){window.IBNative?.applyUpdate?.();return}
+  if(act==='stepoff'){if(b.dataset.sure){S.stepSync=false;save();keep(render);toast('Step sync is off. You can log walks by hand again.')}else{b.dataset.sure=1;b.textContent='Tap again to turn off'}return}
+  if(act==='walkunit'){S.walkUnit=b.dataset.v==='steps'?'steps':'min';save();keep(render);return}
+  if(act==='walk'){let n=Number(b.dataset.v||0);if(!n){const raw=Number($('#walkN')?.value||0);n=S.walkUnit==='steps'?Math.round(raw/WALK.spm):Math.round(raw)}
+    if(!(n>0)){toast(S.walkUnit==='steps'?'Enter your steps first.':'Enter how many minutes you walked.');return}n=Math.min(n,600);
+    const d=today(),c=Math.max(0,Math.min(n,WALK.cap-walkCredit(d))),xp=c,gold=Math.floor((walkCredit(d)+c)/5)-Math.floor(walkCredit(d)/5),x0=S.xp,g0=S.gold||0;
+    if(NATIVE&&S.stepSync)return;const before=(walkDays()[d]||0)>=WALK.min;S.walks=S.walks||[];const W={d,m:n,c,x:0,g:0};S.walks.push(W);if(S.pet){const P=pd(S.pet);P.fed=Math.max(P.fed||0,Date.now()-36e5*6)}
+    const nowDay=(walkDays()[d]||0)>=WALK.min;if(c){grant(xp,gold,`Walked ${n} min${!before&&nowDay?' \u00b7 walk day!':''}`);W.x=S.xp-x0;W.g=(S.gold||0)-g0;save()}else{save();toast(`Logged ${n} min. Today\u2019s walking rewards are already maxed.`)}keep(render);return}
+  if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
+  if(act==='fs'){toggleFs();return}
+  if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
+  if(act==='gjoin'){S.guild={on:true};save();guildPush();keep(render);toast('<b>You joined the guild.</b> Your hero card is posted.')}
+  if(act==='gleave'){if(b.dataset.sure){guildLeave();keep(render);toast('You left the guild. Your hero card was taken down.')}else{b.dataset.sure=1;b.textContent='Tap again to leave'}}
+  if(act==='ginspect')memberModal(b.dataset.id);
+  if(act==='gcheer'){const id=b.dataset.id,t=today();if(!id||id===G_me||id==='me'||!S.guild?.on)return;S.cheersOut=S.cheersOut||{};for(const k of Object.keys(S.cheersOut))if(S.cheersOut[k]!==t)delete S.cheersOut[k];
+    if(S.cheersOut[id]===t)return;S.cheersOut[id]=t;save();guildPush();const m=roster().find(x=>x.id===id);if(!$('#modal').hidden)memberModal(id);keep(render);toast(`You cheered <b>${esc(m?.name||'them')}</b> on. They get +10 XP next time they open Ironbound.`)}
+  if(act==='gmuster'){const M=muster(roster());if(!S.guild?.on||M.n<GNEED||M.claimed)return;S.muster=S.muster||{};S.muster[M.wk]=1;S.chests.push('iron');S.gold=(S.gold||0)+25;save();keep(render);toast('<b>Guild muster!</b> An iron chest and 25 gold for answering the call.')}
+  if(act==='gname'){if(!isLeader())return;modal(`<h2>Name your guild</h2><input id="gName" maxlength="32" value="${esc(G_meta?.name||'')}" placeholder="${GDEF}" aria-label="Guild name" style="width:100%;margin:12px 0"><div class="row" style="justify-content:center"><button class="btn" data-act="gnameSave">Save</button><button class="ghost" data-act="close">Cancel</button></div>`)}
+  if(act==='gleader'){const id=b.dataset.id;if(!G_isOwner||!G_col||!id)return;const m=roster().find(x=>x.id===id);G_col.doc('_meta').set({name:G_meta?.name||'',leader:id}).then(()=>{closeModal();toast(`<b>${esc(m?.name||'They')}</b> is now guild leader.`)}).catch(()=>toast('Couldn\u2019t change the guild leader right now.'))}
+  if(act==='gnameSave'){const n=($('#gName')?.value||'').trim().slice(0,32);closeModal();if(G_col&&isLeader())G_col.doc('_meta').set({name:n,leader:G_meta?.leader||''}).catch(()=>toast('Couldn’t rename the guild right now.'))}
+  if(act==='close')closeModal();
+  if(act==='nextChest')chestModal();
+  if(act==='openChest'){if(b.disabled)return;b.disabled=true;const t=S.chests.shift(),it=rollItem(t);S.inv.push(it);save();const c3=$('#cw3');if(c3&&H3){H3.openChest();burst(c3,it.r);setTimeout(()=>{keep(render);pend3d='PickUp';reveal(it,t)},1500)}else{$('#cw')?.classList.add('open');setTimeout(()=>{keep(render);pend3d='PickUp';reveal(it,t)},850)}}
+  if(act==='equip'){const it=S.inv.find(i=>i.id===b.dataset.id);if(it){S.gear[it.slot]=it.id;save()}
+    if(b.dataset.next&&S.chests.length){keep(render);chestModal()}else{closeModal();pend3d='Use_Item';keep(render)}}
+  if(act==='unequip'){delete S.gear[b.dataset.s];save();keep(render);closeModal()}
+  if(act==='item')itemModal(b.dataset.id);
+  if(act==='guide')guideModal(b.dataset.id);
+  if(act==='recov'){S.recovery=v==='1';save();if(TD){settingsModal()}keep(render);toast(S.recovery?'<b>Recovery mode on.</b> Pick the areas to protect on the side-quest card; active days count toward your week.':'<b>Recovery mode off.</b> Gym quests count toward your week again.')}
+  if(act==='sqdone'){const id=b.dataset.id,s=sqById(id);if(!s||sideToday().some(x=>x.id===id&&x.b))return;S.side.push({d:today(),id,b:1});grant(SQR.xp,SQR.g,s[1]+' done!');
+    const B=board(),T=sideToday();if(B.every(q=>T.some(x=>x.id===q[0]&&x.b))&&!T.some(x=>x.id==='_clear')){S.side.push({d:today(),id:'_clear'});S.treats++;grant(SQB.xp,SQB.g,'Board cleared! +1 pet treat')}keep(render)}
+  if(act==='sqx'){const id=b.dataset.id,s=sqById(id);S.side.push({d:today(),id,x:1});const n=sideToday().filter(x=>x.x).length;D_more=true;
+    if(n%SQX.per===0&&n/SQX.per<=SQX.cap)grant(SQR.xp,SQR.g,`${SQX.per} activities done \u2014 side quest reward!`);else{save();toast(`<b>${s[1]} logged.</b> ${n/SQX.per>SQX.cap?'Daily reward max reached \u2014 still counts as active.':`${n%SQX.per}/${SQX.per} toward a side-quest reward.`}`)}keep(render)}
+  if(act==='area'){S.avoid=S.avoid||[];S.avoid=S.avoid.includes(v)?S.avoid.filter(x=>x!==v):[...S.avoid,v];save();if(TD)settingsModal();keep(render)}
+  if(act==='areaopen'){D_area=!D_area;keep(render)}
+  if(act==='sqinfo')sqInfo(b.dataset.id);
+  if(act==='where'){S.where=v;save();keep(render)}
+  if(act==='qmove'){const o=qOrder(),i=o.indexOf(b.dataset.k),j=i+Number(b.dataset.d);if(j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]];S.qorder=o;save();render();document.querySelector(`[data-act=qmove][data-k=${b.dataset.k}]`)?.scrollIntoView({block:'center'})}}
+  if(act==='townv'){S.townView=v;save();keep(render)}
+  if(act==='reroll'){const d=today();S.reroll[d]=(S.reroll[d]||0)+1;save();keep(render)}
+  if(act==='pt'){npcReact('pt','Interact');const d=today(),t=S.tavern[d]||(S.tavern[d]={});if(t.pt)return;t.pt=1;t.note=($('#ptNote')?.value||'').trim().slice(0,80);grant(60,15,'PT session logged');keep(render)}
+  if(act==='rest'){npcReact('rest','Interact');const d=today(),t=S.tavern[d]||(S.tavern[d]={});if(t.rest)return;t.rest=1;if(S.pet){const P=pd(S.pet);P.fed=Math.max(P.fed||0,Date.now()-36e5*8)}grant(15,0,'A good rest');keep(render)}
+  if(act==='buytreat'){npcReact('treat','Interact');const c=v==='f'?35:10;if(S.gold<c)return;S.gold-=c;if(v==='f')S.feasts++;else S.treats++;save();keep(render);toast(v==='f'?'<b>Hearty feast</b> packed.':'<b>Treat</b> in your pocket.')}
+  if(act==='feed'){if(!S.pet)return;const P=pd(S.pet);if(v==='f'){if(!S.feasts)return;S.feasts--;P.fed=Date.now()+24*36e5;P.bond+=Math.round(40*(1+bonus('bond')/100))}else{if(!S.treats)return;S.treats--;P.fed=Math.max(Date.now(),P.fed||0);P.bond+=Math.round(10*(1+bonus('bond')/100))}
+    const L0=bondL(S.pet);save();keep(render);H3&&H3.petHappy();hearts();toast(`<b>${esc(P.name||PETS[S.pet].n)}</b> loves it!${bondL(S.pet)>L0?` Bond level ${bondL(S.pet)}!`:''}`)}
+  if(act==='boss')bossModal();
+  if(act==='bossclaim'){const bw=bossWeek();if(!bw.dead||bw.claimed)return;S.boss[bw.wk]={...(S.boss[bw.wk]||{}),claimed:1};S.chests.unshift('gilded');S.gold+=100;save();keep(render);chestModal()}
+  if(act==='gotown'){goTab('town')}
+  if(act==='claim'){npcReact('claim','Use_Item');const k=b.dataset.k;if(!S.bounty[k]){S.bounty[k]=today();S.gold+=Number(b.dataset.g);save();keep(render)}}
+  if(act==='sell'){npcReact('shopSell','PickUp');const it=S.inv.find(i=>i.id===b.dataset.id);if(it&&!Object.values(S.gear).includes(it.id)){S.gold+=sellP(it);S.inv=S.inv.filter(i=>i!==it);save();keep(render)}}
+  if(act==='sellmany'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to confirm';return}npcReact('shopSell','PickUp');const sp=spares(),list=b.dataset.w==='common'?sp.filter(i=>i.r==='common'):sp.filter(i=>itemTag(i)[0]!=='up');
+    const ids=new Set(list.map(i=>i.id));S.gold+=list.reduce((a,i)=>a+sellP(i),0);S.inv=S.inv.filter(i=>!ids.has(i.id));save();keep(render)}
+  if(act==='buychest'){npcReact('shopBuy','Interact');const p=CHESTP[v];if(S.gold>=p){S.gold-=p;S.chests.unshift(v);save();keep(render);chestModal()}}
+  if(act==='buydaily'){npcReact('shopBuy','Interact');const D2=daily(),i=Number(b.dataset.i),di=D2.items[i],p=DAILYP[di.r];if(!D2.sold.includes(i)&&S.gold>=p){S.gold-=p;D2.sold.push(i);const it={...di,id:rid()};S.inv.push(it);save();keep(render);pend3d='PickUp';itemModal(it.id)}}
+  if(act==='dailypeek'){const it=daily().items[Number(b.dataset.i)];modal(`<h2 class="${it.r}">${esc(it.name)}</h2><p class="mute">${cap(it.r)} · ${SLOT[it.slot].n} · item level ${it.il}</p><div style="width:120px;margin:10px auto">${icon(it)}</div><button class="ghost" data-act="close">Close</button>`)}
+  if(act==='reforge'){npcReact('reforge','Use_Item');const r=v,[nx,cost]=REF[r],sp=spares().filter(i=>i.r===r).sort((a,b)=>a.il-b.il).slice(0,3);if(sp.length<3||S.gold<cost)return;
+    const ids=new Set(sp.map(i=>i.id));S.inv=S.inv.filter(i=>!ids.has(i.id));S.gold-=cost;const slot=pickSlot(),it=makeItem(slot,themedArt(slot),nx);
+    S.inv.push(it);save();keep(render);pend3d='Use_Item';modal(`<p class="kick">The blacksmith hands you</p><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="try" data-id="${it.id}"></div><div class="ph">${H3fail?'':'Summoning your hero\u2026'}</div></div><h2 class="${it.r}">${esc(it.name)}</h2><p class="mute">${cap(it.r)} · ${SLOT[it.slot].n} · item level ${it.il}</p><p class="flav">${esc(itemDesc(it))}</p>${abLine(it)}<div class="row" style="justify-content:center;margin-top:12px"><button class="btn gold" data-act="equip" data-id="${it.id}">Equip</button><button class="ghost" data-act="close">Keep in bags</button></div>`)}
+  if(act==='pet'){S.pet=S.pet===v?null:v;save();keep(render)}
+  if(act==='slot')slotModal(b.dataset.s);
+  if(act==='discard'){if(b.dataset.sure){const id=b.dataset.id;S.inv=S.inv.filter(i=>i.id!==id);for(const k in S.gear)if(S.gear[k]===id)delete S.gear[k];save();keep(render);closeModal()}else{b.dataset.sure=1;b.textContent='Tap again to discard'}}
+  /* settings */
+  if(act==='settings')settingsModal();
+  if(act==='theme'){S.theme=v;save();keep(render);settingsModal()}
+  if(act==='mode'){S.mode=v;save();keep(render);settingsModal()}
+  if(act==='tset'){TD[b.dataset.k]=b.dataset.k==='days'?Number(v):v;settingsModal()}
+  if(act==='applyTraining'){Object.assign(S.hero,TD);S.program=buildProgram(TD.goal,TD.days,TD.exp);S.next=0;S.active=null;$('#rest').hidden=true;save();closeModal();render()}
+  if(act==='export'){const j=JSON.stringify(S);$('#io').innerHTML='<textarea readonly aria-label="Backup data"></textarea><p class="small mute" id="ioMsg"></p>';const ta=$('#io textarea');ta.value=j;
+    navigator.clipboard?.writeText(j).then(()=>$('#ioMsg').textContent='Copied. Paste it into a note to keep it safe.').catch(()=>{ta.select();$('#ioMsg').textContent='Select all and copy this text.'})}
+  if(act==='showImport'){$('#io').innerHTML='<textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p>'}
+  if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;S=o;migrate();save();closeModal();render()}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
+  if(act==='reset'){if(b.dataset.sure){guildLeave();const keepT={theme:S.theme,mode:S.mode};S=null;try{localStorage.removeItem(KEY)}catch(e){}if(dbDoc)writing=writing.then(()=>dbDoc.set({json:'',saved:Date.now()})).catch(()=>{});closeModal();creator=null;S=null;startCreator('new',true);render()}else{b.dataset.sure=1;b.textContent='Tap again: erase everything'}}
+});
+addEventListener('hashchange',route);
+document.addEventListener('toggle',e=>{if(D&&e.target.matches&&e.target.matches('details.look2d'))D.open2d=e.target.open},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+route();guardBack();if(NATIVE)setTimeout(()=>stepSync(true),1500);
+
+/* ---------- cloud save ---------- */
+(async()=>{if(!window.claude?.use){setSync('Saved on this device');G_state='off';guildRefresh();return}
+  try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user){setSync('Saved on this device');G_state='off';guildRefresh();return}
+    const id=await user.id();dbDoc=db.collection('data/users/'+id).doc('save');let timer;
+    const got=await Promise.race([dbDoc.get(),new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('timeout')),10000)})]);clearTimeout(timer);
+    let v=got&&typeof got.data==='function'?got.data():got;if(v&&v.data&&v.json===undefined)v=v.data;
+    const mine=!!S&&(!S.uid||S.uid===id);  // a device copy left by a different Claude account is never mixed into this one
+    if(v&&v.json){const remote=JSON.parse(v.json);if(!mine||(remote.saved||0)>=(S.saved||0)){S=remote;migrate();S.uid=id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(creator==='new')creator=null;render()}else{S.uid=id;pushCloud()}}
+    else if(mine){S.uid=id;pushCloud()}
+    else if(S){S=null;portraitURL=null;try{localStorage.removeItem(KEY);localStorage.removeItem('ironbound-portrait')}catch(e){}creator=null;render()}
+    setSync('Saved to your account');
+    guildInit(db,user,id);
+  }catch(e){setSync('Saved on this device');dbDoc=null;G_state='off';guildRefresh()}
+})();
+}
+</script>
+<script type="module" src="hero3d.js" onerror="dispatchEvent(new Event('hero3d-fail'))"></script>
+</body>
+</html>

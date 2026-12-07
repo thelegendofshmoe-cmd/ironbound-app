@@ -1,0 +1,16 @@
+{
+  "appId": "com.ironbound.gymquest",
+  "appName": "Ironbound",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#16110f"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false
+    }
+  }
+}
