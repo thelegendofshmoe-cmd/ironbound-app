@@ -61,40 +61,50 @@
   // A newer bundle downloads in the background and installs the next time the app is left or closed.
   const Updater = plugin('CapacitorUpdater');
   let cfg = null, staged = null, lastCheck = 0;
+  const status = { version: '', last: 'Not checked yet' };
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
     for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-  async function checkUpdate() {
-    if (!Updater || staged || Date.now() - lastCheck < 20 * 60e3) return;
+  async function loadCfg() { if (!cfg) { try { cfg = await (await fetch('update.json', { cache: 'no-store' })).json(); } catch (e) { cfg = {}; } status.version = cfg.version || '?'; } return cfg; }
+  async function checkUpdate(force) {
+    await loadCfg();
+    if (!Updater) { status.last = 'Updater not available in this build'; return status; }
+    if (staged) { status.last = 'Version ' + staged.version + ' is ready. It installs when you leave the app.'; return status; }
+    if (!force && Date.now() - lastCheck < 20 * 60e3) return status;
     lastCheck = Date.now();
     try {
-      if (!cfg) cfg = await (await fetch('update.json', { cache: 'no-store' })).json();
-      if (!cfg.url || !/^https:\/\//.test(cfg.url)) return;
+      if (!cfg.url || !/^https:\/\//.test(cfg.url)) { status.last = 'No update address set'; return status; }
       const r = await fetch(cfg.url + (cfg.url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
+      if (!r.ok) { status.last = 'Update site answered ' + r.status; return status; }
       const v = await r.json();
-      if (!v || !v.version || !v.zip || !newer(v.version, cfg.version || '0')) return;
+      if (!v || !v.version || !v.zip) { status.last = 'Update site has no version listed'; return status; }
+      if (!newer(v.version, cfg.version || '0')) { status.last = 'Up to date (latest is ' + v.version + ')'; return status; }
+      status.last = 'Downloading ' + v.version + '…';
       const zip = new URL(v.zip, cfg.url).href;
-      if (!/^https:\/\//.test(zip)) return;
       const b = await Updater.download({ url: zip, version: String(v.version) });
       await Updater.next({ id: b.id });
       staged = b;
+      status.last = 'Version ' + v.version + ' downloaded. It installs when you leave the app.';
       dispatchEvent(new CustomEvent('ib-update', { detail: { version: String(v.version), notes: String(v.notes || '').slice(0, 140) } }));
-    } catch (e) { /* offline or no update: try again later */ }
+    } catch (e) { status.last = 'Update check failed: ' + String((e && (e.message || e.code)) || e).slice(0, 120); }
+    return status;
   }
+  loadCfg();
   if (Updater) {
     // Tell the updater this version started fine (otherwise it rolls back to the last good one).
     addEventListener('load', () => setTimeout(() => {
       if (document.querySelector('#tabs a')) { try { Updater.notifyAppReady(); } catch (e) {} }
       checkUpdate();
     }, 1500));
-    if (App) App.addListener('resume', checkUpdate);
+    if (App) App.addListener('resume', () => checkUpdate());
   }
 
   window.IBNative = {
     connect, steps,
     exit() { try { App && App.exitApp(); } catch (e) {} },
     openHealthSettings() { try { Health && Health.openHealthConnectSettings(); } catch (e) {} },
-    async applyUpdate() { if (staged && Updater) { try { await Updater.set({ id: staged.id }); } catch (e) {} } }
+    async applyUpdate() { if (staged && Updater) { try { await Updater.set({ id: staged.id }); } catch (e) {} } },
+    checkUpdate: () => checkUpdate(true),
+    updateStatus: () => status
   };
 
   // Android back button: walk back through the app's own screens; the app's history guard

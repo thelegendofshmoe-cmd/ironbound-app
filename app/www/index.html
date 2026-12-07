@@ -773,7 +773,7 @@ function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.
   <h3>Days you can train each week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">2–3 days: full-body · 4 days: upper/lower · 5–6 days: push/pull/legs</p>
   <h3>Lifting experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months consistent')}</div>
   <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`:''}
-  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}
+  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}${nw&&NATIVE&&window.IBNative?.updateStatus?`<p class="small mute">App version ${esc(IBNative.updateStatus().version)} · <button class="lnkbtn" data-act="ibcheck">Check for updates</button></p>`:''}
   <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
 
 function vQuest(){
@@ -1039,6 +1039,7 @@ function settingsModal(){if(!TD)TD={goal:S.hero.goal,days:S.hero.days,exp:S.hero
   modal(`<div class="mh"><h2>Settings</h2><button class="ghost" data-act="close">Close</button></div>
   <h3>Banner color</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${(S.theme||'pine')===k?'on':''}" data-act="theme" data-v="${k}"><i style="background:${t[1]}"></i>${t[0]}</button>`).join('')}</div>
   ${FS_OK?`<h3>App mode</h3><p class="small mute" style="margin-top:0">Full screen hides the browser and Claude bars so Ironbound fills your phone. The back button leaves full screen first.</p><div class="chips"><button class="chipb ${document.fullscreenElement?'on':''}" data-act="fs">${document.fullscreenElement?'Exit full screen':'Go full screen now'}</button><button class="chipb ${S.autoFs?'on':''}" data-act="autofs">${S.autoFs?'✓ ':''}Full screen on first tap</button></div>`:''}
+  ${NATIVE&&window.IBNative?.updateStatus?`<h3>App version</h3><p class="small mute" style="margin-top:0">Version ${esc(IBNative.updateStatus().version)} · ${esc(IBNative.updateStatus().last)}</p><button class="ghost" data-act="ibcheck" data-v="s">Check for updates</button>`:''}
   <h3>Light or dark</h3><div class="chips">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="chipb ${(S.mode||'auto')===v?'on':''}" data-act="mode" data-v="${v}">${l}</button>`).join('')}</div>
   <h3>Training goal</h3><p class="small mute" style="margin-top:0">Separate from your class, so a Ranger can train for anything. Updating rewrites your plan; history, XP and gear stay.</p>
   <div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button class="goal ${TD.goal===k?'on':''}" data-act="tset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
@@ -1135,6 +1136,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='stepconnect'){if(!window.IBNative?.connect)return;IBNative.connect().then(ok=>{if(!ok){toast('Ironbound needs permission to read steps. You can allow it in Health Connect.');return}
     S.stepSync=true;S.stepSince=today();save();keep(render);toast('<b>Steps connected.</b> Today\u2019s steps count from now on.');stepSync(true)}).catch(()=>toast('Health Connect isn\u2019t available on this phone.'));return}
   if(act==='stepsync'){stepSync(false);return}
+  if(act==='ibcheck'){const fromSettings=b.dataset.v==='s';b.disabled=true;b.textContent='Checking…';window.IBNative?.checkUpdate?.().then(st=>{toast(esc(st.last));if(fromSettings&&!$('#modal').hidden)settingsModal();else keep(render)});return}
   if(act==='ibapply'){window.IBNative?.applyUpdate?.();return}
   if(act==='stepoff'){if(b.dataset.sure){S.stepSync=false;save();keep(render);toast('Step sync is off. You can log walks by hand again.')}else{b.dataset.sure=1;b.textContent='Tap again to turn off'}return}
   if(act==='walkunit'){S.walkUnit=b.dataset.v==='steps'?'steps':'min';save();keep(render);return}

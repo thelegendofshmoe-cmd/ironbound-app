@@ -1,5 +1,5 @@
 {
-  "version": "0.1.1",
-  "zip": "bundles/0.1.1.zip",
-  "notes": "Restore a hero from the start screen."
+  "version": "0.1.2",
+  "zip": "bundles/0.1.2.zip",
+  "notes": "Restore a hero from the start screen, and an app version line with Check for updates."
 }
