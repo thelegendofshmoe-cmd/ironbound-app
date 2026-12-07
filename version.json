@@ -1,6 +1,6 @@
 {
-  "version": "0.1.4",
-  "zip": "bundles/0.1.4.zip",
-  "checksum": "5810e88821cef82a9a17581907cb89dda815a80babc3eee2f75712e6a9db4034",
-  "notes": "Training upgrade, and updates now install properly."
+  "version": "0.1.5",
+  "zip": "bundles/0.1.5.zip",
+  "checksum": "79620c295ddae2847523572842667051f94ea3ce976f1ff8d65f0df649d0e674",
+  "notes": "Test update: if you can read this, automatic updates work."
 }
