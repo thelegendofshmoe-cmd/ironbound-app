@@ -12,10 +12,26 @@ if (-not $env:ANDROID_HOME) { $sdk = Join-Path $env:LOCALAPPDATA 'Android\Sdk'; 
 if (-not $env:ANDROID_HOME -or -not (Test-Path $env:ANDROID_HOME)) {
   Stop-With "The Android SDK wasn't found. Install Android Studio from https://developer.android.com/studio, open it once and click through its setup wizard (the defaults are fine), then double-click build.bat again."
 }
-if (-not $env:JAVA_HOME) {
-  foreach ($j in @("$env:ProgramFiles\Android\Android Studio\jbr", "$env:ProgramFiles\Android\Android Studio\jre")) { if (Test-Path $j) { $env:JAVA_HOME = $j; break } }
+# The Android build tools (Gradle 8.14) run on Java 17-24. Newer Java (like 25) fails with
+# "Unsupported class file major version 69", so pick a supported Java even if a newer one is the default.
+function Get-JavaMajor($jdk) {
+  $rel = Join-Path $jdk 'release'
+  if (-not (Test-Path $rel)) { return 0 }
+  $m = Select-String -Path $rel -Pattern '^JAVA_VERSION="?(\d+)' | Select-Object -First 1
+  if ($m) { return [int]$m.Matches[0].Groups[1].Value } else { return 0 }
 }
-if (-not $env:JAVA_HOME) { Stop-With "Java wasn't found. It comes with Android Studio: make sure Android Studio is installed in its default folder." }
+$candidates = @()
+foreach ($root in @("$env:ProgramFiles\Eclipse Adoptium", "$env:ProgramFiles\Microsoft", "$env:ProgramFiles\Zulu", "$env:ProgramFiles\Java", "$env:ProgramFiles\Amazon Corretto")) {
+  if (Test-Path $root) { Get-ChildItem $root -Directory | Sort-Object Name -Descending | ForEach-Object { $candidates += $_.FullName } }
+}
+foreach ($j in @($env:JAVA_HOME, "$env:ProgramFiles\Android\Android Studio\jbr", "$env:ProgramFiles\Android\Android Studio\jre")) { if ($j) { $candidates += $j } }
+$java = $null
+foreach ($c in $candidates) { $v = Get-JavaMajor $c; if ($v -ge 17 -and $v -le 24) { $java = $c; break } }
+if (-not $java) {
+  Stop-With "This build needs Java 21 (the Java that came with Android Studio is too new for it). Install Java 21 by pasting this into PowerShell and pressing Enter, then run the build again:`n`n    winget install EclipseAdoptium.Temurin.21.JDK"
+}
+$env:JAVA_HOME = $java
+Write-Host "Using Java $(Get-JavaMajor $java) from $java"
 
 Write-Host "1/5  Installing packages..." -ForegroundColor Cyan
 npm install --no-audit --no-fund
