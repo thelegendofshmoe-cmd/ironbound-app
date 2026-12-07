@@ -65,6 +65,9 @@ Get-ChildItem icons -Directory | ForEach-Object {
 }
 # Use the PNG icons instead of the default adaptive (vector) icon.
 Remove-Item (Join-Path $res 'mipmap-anydpi-v26\ic_launcher*.xml') -ErrorAction SilentlyContinue
+# Step counting (Health Connect) needs Android 8.0+ (minSdk 26).
+$vars = 'android\variables.gradle'
+if (Test-Path $vars) { (Get-Content $vars -Raw) -replace 'minSdkVersion = 2[0-5]\b', 'minSdkVersion = 26' | Set-Content $vars -NoNewline }
 # Portrait only, like a phone app.
 $manifest = 'android\app\src\main\AndroidManifest.xml'
 $m = Get-Content $manifest -Raw
