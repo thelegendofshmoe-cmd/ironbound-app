@@ -700,7 +700,19 @@ function closeModalQuiet(){$('#modal').hidden=true;TD=null;modalHash=false;scanD
 function guildSoon(){clearTimeout(G_t);G_t=setTimeout(guildPush,1500)}
 function guildPush(){if(!G_col||!G_me||!S?.hero||!S.guild?.on||G_ro)return;let body;try{body=myCard()}catch(e){return}const js=JSON.stringify(body);if(js===G_last)return;G_last=js;
   G_w=G_w.then(()=>G_col.doc(G_me).set(body)).catch(e=>{G_last='';if(e&&e.code==='invalid_argument'){G_ro=true;guildRefresh()}})}
-function guildLeave(){if(S?.guild)S.guild.on=false;G_last='';clearTimeout(G_t);if(G_col&&G_me){const d=G_col.doc(G_me);G_w=G_w.then(()=>d.delete()).catch(()=>{})}if(S)save()}
+/* ---------- guild in the Android app: Firebase via guildnet.js, joined with a 6-letter guild code ---------- */
+let GN=null;
+const GCODE_RE=/^[A-HJ-NP-Z2-9]{6}$/;
+async function nativeGuild(){if(!NATIVE)return;try{const cfg=await(await fetch('guild.json',{cache:'no-store'})).json();if(!cfg?.firebase?.apiKey){G_state='off';guildRefresh();return}
+    const mod=await import('./guildnet.js');GN=await mod.connect(cfg.firebase)}catch(e){G_state='off';G_err='The guild couldn\u2019t connect. Check your internet and reopen the app.';guildRefresh();return}
+  if(S?.guildCode&&GCODE_RE.test(S.guildCode))guildInit({collection:()=>GN.guild(S.guildCode)},{isOwner:async()=>false},GN.uid);else{G_state='code';guildRefresh()}}
+function newGuildCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(6));r.forEach(x=>c+=A[x%A.length]);return c}
+async function nativeJoin(code,create){if(!GN)return;const g=GN.guild(code);
+  try{if(create){await g.doc('_meta').set({name:'',leader:GN.uid})}else{const m=await g.doc('_meta').get();if(!m.exists){toast('No guild found with that code. Check the letters and try again.');return}}}
+  catch(e){toast('Couldn\u2019t reach the guild right now. Try again in a moment.');return}
+  S.guildCode=code;S.guild={on:true};save();G_list=null;G_meta=null;guildInit({collection:()=>GN.guild(code)},{isOwner:async()=>false},GN.uid);
+  toast(create?`<b>Guild created.</b> Share the code ${code} with friends.`:'<b>You joined the guild.</b>')}
+function guildLeave(){if(S?.guild)S.guild.on=false;if(NATIVE&&S){G_last='';clearTimeout(G_t);const c=G_col,me=G_me;if(c&&me)c.doc(me).delete().catch(()=>{});S.guildCode=null;G_col=null;G_list=null;G_meta=null;G_state=GN?'code':'off';save();return}G_last='';clearTimeout(G_t);if(G_col&&G_me){const d=G_col.doc(G_me);G_w=G_w.then(()=>d.delete()).catch(()=>{})}if(S)save()}
 function guildRefresh(){if(tab==='guild'&&!creator&&S?.hero&&$('#modal').hidden)keep(render)}
 function makePic(){if(!portraitURL){G_pic='';return}const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#163729';x.fillRect(0,0,96,96);x.drawImage(im,0,0,96,96);G_pic=c.toDataURL('image/jpeg',.82)}catch(e){G_pic=''}guildSoon()};im.src=portraitURL}
 function checkCheers(){if(!S?.hero||!S.guild?.on||!G_list||!G_me)return;const t=today(),got=S.cheered||(S.cheered={}),names=[];
@@ -716,6 +728,10 @@ async function guildInit(db,user,id){try{G_col=db.collection('guild');G_me=id;G_
   makePic();guildPush();guildRefresh()}
 function seenTxt(d){if(!d)return'';const n=Math.round((parseD(today())-parseD(d))/864e5);return n<=0?'active today':n===1?'active yesterday':n>30?'away':'last seen '+fmtD(d)}
 function vGuild(){
+  if(G_state==='code')return `<section class="card"><p class="kick">Guild hall</p><h2>Join a guild</h2><p style="margin:8px 0">Train alongside friends: see each other\u2019s heroes and progress, cheer each other on, and earn the weekly muster reward together.</p>
+   <div class="row" style="gap:8px;margin:12px 0"><input id="gCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Guild code" aria-label="Guild code" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.15em"><button class="btn" data-act="gjoincode">Join</button></div>
+   <p class="small mute">No code yet? Start one and share it.</p><button class="ghost" data-act="gcreate">Start a new guild</button>
+   <p class="small mute" style="margin-top:12px">Guildmates see your hero\u2019s name, class, look and gear, level, weekly progress, streak, quest count, feats, walking minutes and boss damage. Never your lifts, weights, body weight, notes, or the areas you\u2019re protecting.</p></section>`;
   if(G_state!=='on')return `<section class="card"><p class="kick">Guild hall</p><h2>${G_state==='wait'?'Opening the guild hall…':NATIVE?'Guild coming soon':'The guild needs your account'}</h2>${G_state==='wait'?'':(NATIVE?'<p>The guild isn\u2019t in the app yet. It\u2019s coming in a later update. For now, the guild lives in the Claude version of Ironbound.</p>':'<p>Guilds use the online save. Open Ironbound from its link while signed in to Claude and your guildmates will show up here.</p>')}</section>`;
   const R=roster(),wk=weekKey(today()),me=!!S.guild?.on,M=muster(R),nm=G_meta?.name||GDEF,cur=R.filter(m=>m.wk===wk),t=today();
   const tot=cur.reduce((a,m)=>a+m.wkDone,0),dmg=cur.reduce((a,m)=>a+m.boss.dmg,0);
@@ -734,7 +750,8 @@ function vGuild(){
   ${G_ro?'<p class="card small">This link gives you view-only access, so your hero can’t post to the guild. Ask whoever shared it for Editor access.</p>':''}
   ${G_err?`<p class="card small">${esc(G_err)}</p>`:''}
   <section><h2>Roster</h2>${G_list===null&&!G_err?'<p class="mute">Gathering the guild…</p>':R.length?`<div class="groster">${R.map(row).join('')}</div>`:'<p class="mute">No one has joined yet. Be the first.</p>'}</section>
-  ${G_isOwner?'<p class="small mute">To invite friends, use the Share button on Ironbound and give them <b>Editor</b> access (or Contributor, if your plan offers it). Viewers can play, but their progress stays on their phone and they can\u2019t join the guild. Everyone keeps their own hero and save.</p>':''}
+  ${NATIVE&&S.guildCode?`<p class="small">Guild code: <b style="letter-spacing:.15em">${esc(S.guildCode)}</b> <button class="lnkbtn" data-act="gcopy">Copy</button><br><span class="mute">Friends with the app tap Guild, enter this code and join.</span></p>`:''}
+  ${G_isOwner&&!NATIVE?'<p class="small mute">To invite friends, use the Share button on Ironbound and give them <b>Editor</b> access (or Contributor, if your plan offers it). Viewers can play, but their progress stays on their phone and they can\u2019t join the guild. Everyone keeps their own hero and save.</p>':''}
   ${me?'<div class="row"><button class="ghost" data-act="gleave">Leave the guild</button></div>':''}`}
 function memberModal(id){const m=roster().find(x=>x.id===id);if(!m)return;const wk=weekKey(today()),cur=m.wk===wk,isMe=id===G_me||id==='me',ch=S.cheersOut?.[id]===today();
   const gi=i=>i?`<b class="${i.r}">${cap(i.r)} ${esc(BASE[i.art])}</b>`:'<span class="mute">none</span>';
@@ -744,7 +761,7 @@ function memberModal(id){const m=roster().find(x=>x.id===id);if(!m)return;const 
   <div class="gstats"><div><b>${cur?m.wkDone:0}/${m.wkGoal}</b><span>This week</span></div><div><b>${m.streak}</b><span>Week streak</span></div><div><b>${m.quests}</b><span>Quests</span></div><div><b>${m.feats}</b><span>Feats</span></div></div>
   <ul class="gdet"><li>Weapon: ${gi(m.weapon)}</li><li>Off hand: ${gi(m.offhand)}</li>${cur&&m.walk?`<li>Walked ${m.walk} min this week</li>`:''}${m.pet?`<li>Companion: ${PETS[m.pet].n}${m.petName?` “${esc(m.petName)}”`:''}</li>`:''}
   ${cur&&m.boss.n?`<li>${esc(m.boss.n)}: ${num(m.boss.dmg)} damage${m.boss.dead?' · <b>defeated</b>':''}</li>`:''}${m.last?`<li>Last quest: ${esc(m.last.q)} · ${fmtD(m.last.d)}</li>`:''}</ul>
-  ${G_isOwner&&!isMe&&G_meta?.leader!==id?`<button class="ghost" data-act="gleader" data-id="${esc(id)}" style="margin:0 8px 8px 0">Make guild leader</button>`:''}${!isMe&&S.guild?.on&&!G_ro?`<button class="btn gold" data-act="gcheer" data-id="${esc(id)}" ${ch?'disabled':''}>${ch?'Cheered today':'Cheer them on'}</button>`:''}`,true)}
+  ${isLeader()&&!isMe&&G_meta?.leader!==id?`<button class="ghost" data-act="gleader" data-id="${esc(id)}" style="margin:0 8px 8px 0">Make guild leader</button>`:''}${!isMe&&S.guild?.on&&!G_ro?`<button class="btn gold" data-act="gcheer" data-id="${esc(id)}" ${ch?'disabled':''}>${ch?'Cheered today':'Cheer them on'}</button>`:''}`,true)}
 
 /* ---------- rendering ---------- */
 let tab='quest',ros=[],creator=null,D=null,TD=null;
@@ -1176,6 +1193,9 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
   if(act==='fs'){toggleFs();return}
   if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
+  if(act==='gcreate'){nativeJoin(newGuildCode(),true);return}
+  if(act==='gjoincode'){const c=($('#gCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!GCODE_RE.test(c)){toast('Guild codes are 6 letters and numbers.');return}nativeJoin(c,false);return}
+  if(act==='gcopy'){navigator.clipboard?.writeText(S.guildCode||'').then(()=>toast('Guild code copied.')).catch(()=>toast('Code: '+esc(S.guildCode||'')));return}
   if(act==='gjoin'){S.guild={on:true};save();guildPush();keep(render);toast('<b>You joined the guild.</b> Your hero card is posted.')}
   if(act==='gleave'){if(b.dataset.sure){guildLeave();keep(render);toast('You left the guild. Your hero card was taken down.')}else{b.dataset.sure=1;b.textContent='Tap again to leave'}}
   if(act==='ginspect')memberModal(b.dataset.id);
@@ -1183,7 +1203,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
     if(S.cheersOut[id]===t)return;S.cheersOut[id]=t;save();guildPush();const m=roster().find(x=>x.id===id);if(!$('#modal').hidden)memberModal(id);keep(render);toast(`You cheered <b>${esc(m?.name||'them')}</b> on. They get +10 XP next time they open Ironbound.`)}
   if(act==='gmuster'){const M=muster(roster());if(!S.guild?.on||M.n<GNEED||M.claimed)return;S.muster=S.muster||{};S.muster[M.wk]=1;S.chests.push('iron');S.gold=(S.gold||0)+25;save();keep(render);toast('<b>Guild muster!</b> An iron chest and 25 gold for answering the call.')}
   if(act==='gname'){if(!isLeader())return;modal(`<h2>Name your guild</h2><input id="gName" maxlength="32" value="${esc(G_meta?.name||'')}" placeholder="${GDEF}" aria-label="Guild name" style="width:100%;margin:12px 0"><div class="row" style="justify-content:center"><button class="btn" data-act="gnameSave">Save</button><button class="ghost" data-act="close">Cancel</button></div>`)}
-  if(act==='gleader'){const id=b.dataset.id;if(!G_isOwner||!G_col||!id)return;const m=roster().find(x=>x.id===id);G_col.doc('_meta').set({name:G_meta?.name||'',leader:id}).then(()=>{closeModal();toast(`<b>${esc(m?.name||'They')}</b> is now guild leader.`)}).catch(()=>toast('Couldn\u2019t change the guild leader right now.'))}
+  if(act==='gleader'){const id=b.dataset.id;if(!isLeader()||!G_col||!id)return;const m=roster().find(x=>x.id===id);G_col.doc('_meta').set({name:G_meta?.name||'',leader:id}).then(()=>{closeModal();toast(`<b>${esc(m?.name||'They')}</b> is now guild leader.`)}).catch(()=>toast('Couldn\u2019t change the guild leader right now.'))}
   if(act==='gnameSave'){const n=($('#gName')?.value||'').trim().slice(0,32);closeModal();if(G_col&&isLeader())G_col.doc('_meta').set({name:n,leader:G_meta?.leader||''}).catch(()=>toast('Couldn’t rename the guild right now.'))}
   if(act==='close')closeModal();
   if(act==='nextChest')chestModal();
@@ -1242,7 +1262,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
 addEventListener('hashchange',route);
 document.addEventListener('toggle',e=>{if(D&&e.target.matches&&e.target.matches('details.look2d'))D.open2d=e.target.open},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-route();guardBack();if(NATIVE)setTimeout(()=>stepSync(true),1500);
+route();guardBack();if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
 
 /* ---------- cloud save ---------- */
 (async()=>{if(!window.claude?.use){setSync('Saved on this device');G_state='off';guildRefresh();return}

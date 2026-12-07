@@ -1,6 +1,6 @@
 {
-  "version": "0.1.5",
-  "zip": "bundles/0.1.5.zip",
-  "checksum": "79620c295ddae2847523572842667051f94ea3ce976f1ff8d65f0df649d0e674",
-  "notes": "Test update: if you can read this, automatic updates work."
+  "version": "0.1.6",
+  "zip": "bundles/0.1.6.zip",
+  "checksum": "efe099724079a605dd81f3dd35de7fe61f4c37db08495a30f14d0d0ccf655cd1",
+  "notes": "Guild codes: create or join a guild in the app."
 }
