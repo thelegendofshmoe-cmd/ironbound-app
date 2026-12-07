@@ -80,7 +80,9 @@
       if (!newer(v.version, cfg.version || '0')) { status.last = 'Up to date (latest is ' + v.version + ')'; return status; }
       status.last = 'Downloading ' + v.version + '…';
       const zip = new URL(v.zip, cfg.url).href;
-      const b = await Updater.download({ url: zip, version: String(v.version) });
+      // The updater only accepts a bundle whose SHA-256 matches the one listed in version.json.
+      if (!/^[0-9a-f]{64}$/.test(String(v.checksum || ''))) { status.last = 'Update ' + v.version + ' has no checksum'; return status; }
+      const b = await Updater.download({ url: zip, version: String(v.version), checksum: String(v.checksum) });
       await Updater.next({ id: b.id });
       staged = b;
       status.last = 'Version ' + v.version + ' downloaded. It installs when you leave the app.';

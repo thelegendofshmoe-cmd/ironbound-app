@@ -1,5 +1,6 @@
 {
-  "version": "0.1.3",
-  "zip": "bundles/0.1.3.zip",
-  "notes": "Smarter training: plateau breaking, warm-ups, easy weeks and a new 5-day plan."
+  "version": "0.1.4",
+  "zip": "bundles/0.1.4.zip",
+  "checksum": "5810e88821cef82a9a17581907cb89dda815a80babc3eee2f75712e6a9db4034",
+  "notes": "Training upgrade, and updates now install properly."
 }
