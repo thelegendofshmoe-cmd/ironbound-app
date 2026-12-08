@@ -216,7 +216,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .wbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.wbars i{display:block;width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--line)}
 .wbars i.on{background:#6fae7b}.wbars span{font-size:12px;color:var(--mute)}.lnkbtn{background:none;border:0;padding:0;min-height:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}
 </style>
-<style>.side .dayp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.side .dayp span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}.side .dayp span.on{background:#2f5a3a;color:#e6f5c8}.side .chain{background:var(--bg);border-radius:12px;padding:8px 10px;margin:0 0 6px}.side .chain .pips{margin:4px 0 0}.side .up{color:#6fae7b}</style>
+<style>.heroes .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.heroes .hrow>div{display:flex;flex-direction:column}.side .dayp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.side .dayp span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}.side .dayp span.on{background:#2f5a3a;color:#e6f5c8}.side .chain{background:var(--bg);border-radius:12px;padding:8px 10px;margin:0 0 6px}.side .chain .pips{margin:4px 0 0}.side .up{color:#6fae7b}</style>
 <div id="toast" hidden></div>
 <main class="wrap" id="view"><p class="mute">Opening the guild ledger…</p></main>
 
@@ -593,6 +593,18 @@ const ytLink=id=>`https://www.youtube.com/results?search_query=${encodeURICompon
 
 /* ---------- state & saving ---------- */
 const KEY='ironbound-save-v1';
+/* ---------- several heroes on one phone (app only): the active hero lives in KEY, the others in their own slots ---------- */
+const PKEY='ironbound-profiles',HSLOT=id=>'ironbound-slot-'+id;let NEWPID=null;
+function profs(){let P=null;try{P=JSON.parse(localStorage.getItem(PKEY)||'null')}catch(e){}if(!P||!Array.isArray(P.list))P={list:[]};return P}
+function profSync(){if(!S?.hero)return;try{const P=profs();if(!S.pid)S.pid=P.list[0]?.id||'p1';let e=P.list.find(x=>x.id===S.pid);if(!e){e={id:S.pid};P.list.push(e)}
+  Object.assign(e,{name:S.hero.name,cls:S.hero.cls,lv:lvl(S.xp||0),youth:!!S.hero.youth});P.active=S.pid;localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
+const isPrimary=()=>{const P=profs();return P.list.length<2||!S?.pid||S.pid===P.list[0].id};
+function switchHero(id){try{const raw=localStorage.getItem(HSLOT(id));if(!raw||!S?.pid){toast('That hero couldn\u2019t be found.');return}save();
+  localStorage.setItem(HSLOT(S.pid),JSON.stringify(S));localStorage.setItem(KEY,raw);localStorage.removeItem(HSLOT(id));localStorage.removeItem('ironbound-portrait');
+  const P=profs();P.active=id;localStorage.setItem(PKEY,JSON.stringify(P));location.hash='#quest';location.reload()}catch(e){toast('Couldn\u2019t switch heroes.')}}
+function addHero(){if(!S?.hero)return;save();try{localStorage.setItem(HSLOT(S.pid),JSON.stringify(S))}catch(e){toast('Couldn\u2019t save your hero first, so no new hero was started.');return}
+  NEWPID='p'+Date.now().toString(36);closeModal();startCreator('new')}
+function removeHero(id){if(id===S?.pid)return;const P=profs();P.list=P.list.filter(x=>x.id!==id);try{localStorage.removeItem(HSLOT(id));localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 let S=null,dbDoc=null,saveT=null,writing=Promise.resolve();
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
 function migrate(){if(!S||!S.hero)return;const h=S.hero;
@@ -605,7 +617,7 @@ migrate();
 const U=()=>S?.hero?.units||'lb';
 const incU=id=>U()==='kg'?EX[id].inc/2:EX[id].inc;
 function setSync(t){const el=$('#sync');if(el)el.textContent=t}
-function save(){S.saved=Date.now();if(G_me&&!S.uid)S.uid=G_me;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushCloud,700);guildSoon()}
+function save(){S.saved=Date.now();if(G_me&&!S.uid)S.uid=G_me;profSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushCloud,700);guildSoon()}
 function pushCloud(){if(!dbDoc||!S)return;const body={json:JSON.stringify(S),saved:S.saved};
   writing=writing.then(()=>dbDoc.set(body)).then(()=>setSync('Saved to your account')).catch(()=>setSync('Saved on this device only'))}
 function applyTheme(){const t=THEMES[S?.theme]||THEMES.pine,st=document.documentElement.style,cl=document.documentElement.classList;
@@ -638,7 +650,7 @@ function vWalk(){const d=today(),wd=walkDays(),m=wd[d]||0,cr=walkCredit(d),wk=we
   <div class="row" style="gap:6px"><button class="btn" data-act="stepsync">Collect steps</button><span class="small mute">${ago===null?'Not collected yet':ago<1?'Collected just now':`Collected ${ago} min ago`}</span></div>
   ${bars}<p class="small mute" style="margin:6px 0 0">${num(tot*WALK.spm)} steps this week · ${counted} of ${WALK.wk} walk days counted toward your goal · <button class="lnkbtn" data-act="stepoff">Turn off step sync</button></p></section>`;
   return head+`<p class="small mute" style="margin:4px 0 10px">Walking to class, work or anywhere counts. Each minute gives +1 XP, every 5 minutes ${COIN} 1, and every 2 minutes 1 boss damage (up to ${WALK.cap} rewarded minutes a day). A day with ${mn}+ minutes counts toward your weekly goal, up to ${WALK.wk} days a week${S.recovery?', and as an active day in recovery mode':''}.</p>
-  ${NATIVE?`<div class="bt" style="margin-bottom:10px"><div><b>Count steps automatically</b><div class="small mute">Let Ironbound read today’s steps from Health Connect on this phone. Manual logging switches off so nothing counts twice.</div></div><button class="btn gold" data-act="stepconnect">Connect</button></div>`:''}
+  ${NATIVE&&isPrimary()?`<div class="bt" style="margin-bottom:10px"><div><b>Count steps automatically</b><div class="small mute">Let Ironbound read today’s steps from Health Connect on this phone. Manual logging switches off so nothing counts twice.</div></div><button class="btn gold" data-act="stepconnect">Connect</button></div>`:''}
   <div class="wtoday"><b>${m}</b><span>minute${m===1?'':'s'} today${m?` · about ${num(m*WALK.spm)} steps`:''}${m>=mn?' · <span class="tg up">walk day</span>':''}</span></div>${meter}
   <div class="row" style="gap:6px">${[10,20,40].map(n=>`<button class="ghost" data-act="walk" data-v="${n}">+${n} min</button>`).join('')}</div>
   <div class="row" style="gap:6px;margin-top:8px"><input id="walkN" type="number" inputmode="numeric" min="1" max="${u?60000:600}" placeholder="${u?'Steps':'Minutes'}" aria-label="${u?'Steps':'Minutes walked'}" style="flex:1;min-width:80px;width:80px">
@@ -733,7 +745,8 @@ function guildPush(){if(!G_col||!G_me||!S?.hero||!S.guild?.on||G_ro)return;let b
 /* ---------- guild in the Android app: Firebase via guildnet.js, joined with a 6-letter guild code ---------- */
 let GN=null;
 const GCODE_RE=/^[A-HJ-NP-Z2-9]{6}$/;
-async function nativeGuild(){if(!NATIVE)return;try{const cfg=await(await fetch('guild.json',{cache:'no-store'})).json();if(!cfg?.firebase?.apiKey){G_state='off';guildRefresh();return}
+let G_note='';
+async function nativeGuild(){if(!NATIVE)return;if(!isPrimary()){const P=profs();G_note=`The guild on this phone belongs to ${P.list[0]?.name||'the first hero'}. Other heroes can join a guild from their own phone.`;G_state='off';guildRefresh();return}try{const cfg=await(await fetch('guild.json',{cache:'no-store'})).json();if(!cfg?.firebase?.apiKey){G_state='off';guildRefresh();return}
     const mod=await import('./guildnet.js');GN=await mod.connect(cfg.firebase)}catch(e){G_state='off';G_err='The guild couldn\u2019t connect. Check your internet and reopen the app.';guildRefresh();return}
   if(S?.guildCode&&GCODE_RE.test(S.guildCode))guildInit({collection:()=>GN.guild(S.guildCode)},{isOwner:async()=>false},GN.uid);else{G_state='code';guildRefresh()}}
 function newGuildCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(6));r.forEach(x=>c+=A[x%A.length]);return c}
@@ -762,7 +775,7 @@ function vGuild(){
    <div class="row" style="gap:8px;margin:12px 0"><input id="gCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="Guild code" aria-label="Guild code" style="flex:1;min-width:120px;text-transform:uppercase;letter-spacing:.15em"><button class="btn" data-act="gjoincode">Join</button></div>
    <p class="small mute">No code yet? Start one and share it.</p><button class="ghost" data-act="gcreate">Start a new guild</button>
    <p class="small mute" style="margin-top:12px">Guildmates see your hero\u2019s name, class, look and gear, level, weekly progress, streak, quest count, feats, walking minutes and boss damage. Never your lifts, weights, body weight, notes, or the areas you\u2019re protecting.</p></section>`;
-  if(G_state!=='on')return `<section class="card"><p class="kick">Guild hall</p><h2>${G_state==='wait'?'Opening the guild hall…':NATIVE?'Guild coming soon':'The guild needs your account'}</h2>${G_state==='wait'?'':(NATIVE?'<p>The guild isn\u2019t in the app yet. It\u2019s coming in a later update. For now, the guild lives in the Claude version of Ironbound.</p>':'<p>Guilds use the online save. Open Ironbound from its link while signed in to Claude and your guildmates will show up here.</p>')}</section>`;
+  if(G_state!=='on')return `<section class="card"><p class="kick">Guild hall</p><h2>${G_state==='wait'?'Opening the guild hall…':NATIVE?(G_note?'One guild per phone':'Guild coming soon'):'The guild needs your account'}</h2>${G_state==='wait'?'':(NATIVE&&G_note?`<p>${esc(G_note)}</p>`:NATIVE?'<p>The guild isn\u2019t in the app yet. It\u2019s coming in a later update. For now, the guild lives in the Claude version of Ironbound.</p>':'<p>Guilds use the online save. Open Ironbound from its link while signed in to Claude and your guildmates will show up here.</p>')}</section>`;
   const R=roster(),wk=weekKey(today()),me=!!S.guild?.on,M=muster(R),nm=G_meta?.name||GDEF,cur=R.filter(m=>m.wk===wk),t=today();
   const tot=cur.reduce((a,m)=>a+m.wkDone,0),dmg=cur.reduce((a,m)=>a+m.boss.dmg,0);
   const row=m=>{const isMe=m.id===G_me||(m.id==='me'),pc=Math.min(100,(m.wk===wk?m.wkDone:0)/m.wkGoal*100),ch=S.cheersOut?.[m.id]===t;
@@ -837,7 +850,7 @@ function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.
   <h3>Days you can train each week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">2–3 days: full-body · 4 days: upper/lower · 5–6 days: push/pull/legs</p>
   <h3>Lifting experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months consistent')}</div>
   <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`}`:''}
-  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}${nw&&NATIVE&&window.IBNative?.updateStatus?`<p class="small mute">App version ${esc(IBNative.updateStatus().version)} · <button class="lnkbtn" data-act="ibcheck">Check for updates</button></p>`:''}
+  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}${nw&&NEWPID&&S?.hero?`<p class="small mute">Changed your mind? <button class="lnkbtn" data-act="cancelNew">Back to ${esc(S.hero.name)}</button></p>`:''}${nw&&NATIVE&&window.IBNative?.updateStatus?`<p class="small mute">App version ${esc(IBNative.updateStatus().version)} · <button class="lnkbtn" data-act="ibcheck">Check for updates</button></p>`:''}
   <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
 
 function vQuest(){
@@ -1176,6 +1189,9 @@ function settingsModal(){if(!TD)TD={goal:S.hero.goal,days:S.hero.days,exp:S.hero
   <h3>Banner color</h3><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button class="th ${(S.theme||'pine')===k?'on':''}" data-act="theme" data-v="${k}"><i style="background:${t[1]}"></i>${t[0]}</button>`).join('')}</div>
   ${FS_OK?`<h3>App mode</h3><p class="small mute" style="margin-top:0">Full screen hides the browser and Claude bars so Ironbound fills your phone. The back button leaves full screen first.</p><div class="chips"><button class="chipb ${document.fullscreenElement?'on':''}" data-act="fs">${document.fullscreenElement?'Exit full screen':'Go full screen now'}</button><button class="chipb ${S.autoFs?'on':''}" data-act="autofs">${S.autoFs?'✓ ':''}Full screen on first tap</button></div>`:''}
   ${NATIVE&&window.IBNative?.updateStatus?`<h3>App version</h3><p class="small mute" style="margin-top:0">Version ${esc(IBNative.updateStatus().version)} · ${esc(IBNative.updateStatus().last)}</p><button class="ghost" data-act="ibcheck" data-v="s">Check for updates</button>`:''}
+  ${NATIVE?`<h3>Heroes on this phone</h3><p class="small mute" style="margin-top:0">Each hero keeps their own progress, gear and pet. Handy for sharing a phone with family.</p>
+  <div class="heroes">${profs().list.map(e=>`<div class="hrow"><div><b>${esc(e.name||'Hero')}</b><span class="small mute">Level ${Number(e.lv)||1} ${CLS[e.cls]?.n||''}${e.youth?' \u00b7 young hero':''}</span></div>${e.id===S.pid?'<span class="tg up">Playing now</span>':`<span class="row" style="gap:6px"><button class="btn" data-act="switchhero" data-id="${esc(e.id)}">Switch</button><button class="lnkbtn" data-act="removehero" data-id="${esc(e.id)}">Remove</button></span>`}</div>`).join('')}</div>
+  <button class="ghost" data-act="addhero" style="margin-top:8px">+ Add another hero</button>`:''}
   <h3>Light or dark</h3><div class="chips">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="chipb ${(S.mode||'auto')===v?'on':''}" data-act="mode" data-v="${v}">${l}</button>`).join('')}</div>
   <h3>Training goal</h3><p class="small mute" style="margin-top:0">Separate from your class, so a Ranger can train for anything. Updating rewrites your plan; history, XP and gear stay.</p>
   <div class="goals">${Object.entries(isY()?YGOALS:GOALS).map(([k,g])=>`<button class="goal ${TD.goal===k?'on':''}" data-act="tset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
@@ -1251,7 +1267,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='createGo'){const name=(D.name||'').trim();if(!name){$('#cErr').textContent='Give your hero a name.';$('#cName').focus();return}
     if(creator==='new'){portraitURL=null;try{localStorage.removeItem('ironbound-portrait')}catch(e){}S={v:2,xp:0,logs:[],weights:[],ach:{},next:0,inv:[],gear:{},chests:['wood'],weekChest:{},kit:1,gold:0,bounty:{},shop:{},side:[],tavern:{},treats:1,feasts:0,petData:{},boss:{},reroll:{},recovery:false,theme:S?.theme,mode:S?.mode,
       hero:{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look,goal:D.goal,days:D.days,exp:D.exp,units:D.units,youth:!!D.youth},pets:{},pet:null};S.program=buildProgram(D.goal,D.days,D.exp);S.planV=2;S.block=weekKey(today());giveKit(D.cls,true);if(D.cls==='ranger'){S.pets.wolf=today();S.pet='wolf'}
-      creator=null;D=null;save();location.hash='#hero';route();
+      if(NEWPID){S.pid=NEWPID;NEWPID=null;creator=null;D=null;save();location.hash='#hero';location.reload();return}creator=null;D=null;save();location.hash='#hero';route();
       modal(`<p class="kick">Welcome, ${esc(name)}</p><h2>A gift from the guild</h2><div class="chestwrap">${chestSVG('wood')}</div><p>Every quest you finish drops a chest like this one. Better feats, better chests.</p><button class="btn gold" data-act="nextChest">Open it</button>`)}
     else{const old=S.hero.cls;Object.assign(S.hero,{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look});if(old!==D.cls)giveKit(D.cls,true);if(D.cls==='ranger'&&!S.pets.wolf)S.pets.wolf=today();creator=null;D=null;save();render()}}
   if(act==='cancelCreate'){creator=null;D=null;render()}
@@ -1289,6 +1305,10 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
   if(act==='fs'){toggleFs();return}
   if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
+  if(act==='addhero'){addHero();return}
+  if(act==='cancelNew'){NEWPID=null;creator=null;D=null;location.hash='#quest';render();return}
+  if(act==='switchhero'){switchHero(b.dataset.id);return}
+  if(act==='removehero'){if(b.dataset.sure){removeHero(b.dataset.id);settingsModal();toast('Hero removed from this phone.')}else{b.dataset.sure=1;b.textContent='Tap again: this deletes their progress'}return}
   if(act==='gcreate'){nativeJoin(newGuildCode(),true);return}
   if(act==='gjoincode'){const c=($('#gCode')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!GCODE_RE.test(c)){toast('Guild codes are 6 letters and numbers.');return}nativeJoin(c,false);return}
   if(act==='gcopy'){navigator.clipboard?.writeText(S.guildCode||'').then(()=>toast('Guild code copied.')).catch(()=>toast('Code: '+esc(S.guildCode||'')));return}
@@ -1353,13 +1373,13 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
     navigator.clipboard?.writeText(j).then(()=>$('#ioMsg').textContent='Copied. Paste it into a note to keep it safe.').catch(()=>{ta.select();$('#ioMsg').textContent='Select all and copy this text.'})}
   if(act==='restoreHero'){modal(`<div class="mh"><h2>Restore your hero</h2><button class="ghost" data-act="close">Close</button></div><p class="small mute" style="margin:6px 0 10px">In your other copy of Ironbound, open Settings and tap <b>Copy backup</b>. Then paste it here.</p><div id="io"><textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p></div>`);return}
   if(act==='showImport'){$('#io').innerHTML='<textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p>'}
-  if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;S=o;delete S.uid;migrate();creator=null;save();closeModal();render();toast(`Welcome back, <b>${esc(S.hero.name)}</b>.`)}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
+  if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;const wasNew=!!NEWPID,keepPid=NEWPID||S?.pid;S=o;delete S.uid;S.pid=keepPid||S.pid;NEWPID=null;if(wasNew){migrate();creator=null;save();location.hash='#hero';location.reload();return}migrate();creator=null;save();closeModal();render();toast(`Welcome back, <b>${esc(S.hero.name)}</b>.`)}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
   if(act==='reset'){if(b.dataset.sure){guildLeave();const keepT={theme:S.theme,mode:S.mode};S=null;try{localStorage.removeItem(KEY)}catch(e){}if(dbDoc)writing=writing.then(()=>dbDoc.set({json:'',saved:Date.now()})).catch(()=>{});closeModal();creator=null;S=null;startCreator('new',true);render()}else{b.dataset.sure=1;b.textContent='Tap again: erase everything'}}
 });
 addEventListener('hashchange',route);
 document.addEventListener('toggle',e=>{if(D&&e.target.matches&&e.target.matches('details.look2d'))D.open2d=e.target.open},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-route();guardBack();if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
+if(S?.hero)profSync();route();guardBack();if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
 
 /* ---------- cloud save ---------- */
 (async()=>{if(!window.claude?.use){setSync('Saved on this device');G_state='off';guildRefresh();return}

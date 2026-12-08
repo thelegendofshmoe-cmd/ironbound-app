@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
-  "zip": "bundles/0.2.0.zip",
-  "checksum": "2a562c1a371ea70cd5807837723d934d24c53a4c3a220e1108a81c6a19244d1a",
-  "notes": "Young heroes: a kids' mode (ages 8-12) with bodyweight and play quests."
+  "version": "0.2.1",
+  "zip": "bundles/0.2.1.zip",
+  "checksum": "32e7329b49ff3d3e93bb337b3dd10ac750bbf97e4caa9093eb6b78dbd5e0d679",
+  "notes": "More than one hero on a phone: Settings, Heroes on this phone."
 }
