@@ -1,6 +1,6 @@
 {
-  "version": "0.1.9",
-  "zip": "bundles/0.1.9.zip",
-  "checksum": "87397b6e22208df5045399b5878cfad8130d1f06ceb80228399cf0c0526df958",
-  "notes": "Side quests: pick any 3 of 5, planned around your next workout, and a bonus for spreading them through the day."
+  "version": "0.2.0",
+  "zip": "bundles/0.2.0.zip",
+  "checksum": "2a562c1a371ea70cd5807837723d934d24c53a4c3a220e1108a81c6a19244d1a",
+  "notes": "Young heroes: a kids' mode (ages 8-12) with bodyweight and play quests."
 }
