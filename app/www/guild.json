@@ -1,1 +1,10 @@
-{"firebase": null}
+{
+  "firebase": {
+    "apiKey": "AIzaSyA7niTkkBnEhTkU3KNckjYtblomBCQ0iGY",
+    "authDomain": "ironbound-82c0d.firebaseapp.com",
+    "projectId": "ironbound-82c0d",
+    "storageBucket": "ironbound-82c0d.firebasestorage.app",
+    "messagingSenderId": "790575807678",
+    "appId": "1:790575807678:web:caa769033512e8488772ef"
+  }
+}
