@@ -1,6 +1,6 @@
 {
-  "version": "0.1.7",
-  "zip": "bundles/0.1.7.zip",
-  "checksum": "e6a9d00847aff349b15e99302126cc1f857e95cf118d0783338da913a2ef75d2",
-  "notes": "The guild is open: start one or join a friend's with a guild code."
+  "version": "0.1.8",
+  "zip": "bundles/0.1.8.zip",
+  "checksum": "553fbc3a4998d0079291559d818393b368915aa095ba0b552a27b2b73f9d2fee",
+  "notes": "Side quests: rewards match effort, targets grow with you, extras pay right away, weekly quest chains."
 }

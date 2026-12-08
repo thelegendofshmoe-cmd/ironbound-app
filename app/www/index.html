@@ -216,6 +216,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .wbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.wbars i{display:block;width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--line)}
 .wbars i.on{background:#6fae7b}.wbars span{font-size:12px;color:var(--mute)}.lnkbtn{background:none;border:0;padding:0;min-height:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}
 </style>
+<style>.side .chain{background:var(--bg);border-radius:12px;padding:8px 10px;margin:0 0 6px}.side .chain .pips{margin:4px 0 0}.side .up{color:#6fae7b}</style>
 <div id="toast" hidden></div>
 <main class="wrap" id="view"><p class="mute">Opening the guild ledger…</p></main>
 
@@ -623,7 +624,7 @@ async function stepSync(quiet){if(!NATIVE||!S?.stepSync||stepBusy||!window.IBNat
       let w=S.walks.find(x=>x.d===d&&x.src==='hc');if(!w){w={d,m:0,c:0,x:0,g:0,src:'hc',steps:0};S.walks.push(w)}
       if(stp<=w.steps)continue;newSteps+=stp-w.steps;w.steps=stp;const m=Math.floor(stp/WALK.spm),add=m-w.m;w.m=m;if(add<=0)continue;
       const prev=walkCredit(d),c=Math.max(0,Math.min(add,WALK.cap-prev));if(!c)continue;w.c+=c;xpT+=c;goldT+=Math.floor((prev+c)/5)-Math.floor(prev/5)}
-    S.stepAt=Date.now();
+    S.stepAt=Date.now();sideAuto();
     if(xpT)grant(xpT,goldT,`${num(newSteps)} new steps collected`);else{save();if(!quiet)toast(newSteps?`${num(newSteps)} new steps collected. Today’s step rewards are maxed.`:'No new steps since last time.')}
     if(r.skipped&&!quiet)toast(`Steps from ${esc(r.skipped)} weren’t counted. Only steps your phone or a fitness tracker recorded count.`);
     keep(render)}catch(e){if(!quiet)toast('Couldn’t read your steps. Check Health Connect permissions in Settings.')}finally{stepBusy=false}}
@@ -979,7 +980,22 @@ function sqInfo(id){const s=sqById(id),gid=SQG[id],g=gid&&GUIDE[gid];
   modal(`<div class="mh"><h2>${esc(s[1])}</h2><button class="ghost" data-act="close">Close</button></div><p class="kick" style="margin-top:4px">${s[2]} ${s[3]}${s[4].length?` \u00b7 uses ${s[4].map(a=>AREAS[a].toLowerCase()).join(', ')}`:''}</p>
   ${g?`${g.noAnim?'':`<div class="demo-big"><svg viewBox="${vbOf(gid)}" data-demo="${gid}" role="img" aria-label="Animated demo"></svg></div>`}<ol class="steps">${g.s.map(x=>`<li>${x}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>`
   :`<ol class="steps">${(SQT[id]||['Move slowly and with control.','Stop if anything hurts.']).map(x=>`<li>${x}</li>`).join('')}</ol>`}<p class="small mute">Go at your own pace, and skip anything that doesn't feel right today.</p>`,true)}
-const SQR={xp:20,g:5,dmg:15},SQB={xp:40,g:10,dmg:20},SQX={dmg:5,per:3,cap:3};
+const SQR={xp:20,g:5,dmg:15},SQB={xp:40,g:10,dmg:20},SQX={dmg:5,per:3,cap:9};
+/* Side quests v2: rewards match effort, targets grow with you, extras pay a third right away, weekly quest chains */
+const SQTIER={water:'q',breath:'q',neck:'q',chest:'q',armcircle:'q',ankle:'q',toes:'q',grip:'q',shrug:'q',calfseat:'q',wrist:'q',pushup:'t',burpee:'t',lunge:'t'};
+const TIERS={q:{n:'Quick',xp:15,g:4,dmg:10},s:{n:'Standard',xp:20,g:5,dmg:15},t:{n:'Tough',xp:35,g:8,dmg:25}};
+const sqTier=id=>TIERS[SQTIER[id]||'s'];
+const SQ_NOGROW=new Set(['water','breath','neck','chest','walk']);
+const sqLvl=id=>S.recovery||SQ_NOGROW.has(id)?0:Math.min(5,(S.sqLvl||{})[id]||0);
+function sqAmt(q){const l=sqLvl(q[0]);if(!l)return q[2];const raw=q[2]*(1+.2*l);return q[3].startsWith('second')?Math.round(raw/5)*5:Math.round(raw)}
+function sqGrow(id){S.sqN=S.sqN||{};S.sqN[id]=(S.sqN[id]||0)+1;if(S.recovery||SQ_NOGROW.has(id)||S.sqN[id]%3||((S.sqLvl||{})[id]||0)>=5)return'';S.sqLvl=S.sqLvl||{};S.sqLvl[id]=(S.sqLvl[id]||0)+1;const q=sqById(id);return` \u00b7 getting stronger: next time ${sqAmt(q)} ${q[3]}`}
+const CHAINS=['The Iron Lungs','Keeper of the Core','Warden of the Ways','The Unbroken Oath','Path of the Steady Flame','The Long Vigil'],CHAIN_N=5;
+function chainWeek(){const wk=weekKey(today());return{wk,name:CHAINS[hash(wk+'chain')%CHAINS.length],n:new Set(S.side.filter(x=>x.id==='_clear'&&weekKey(x.d)===wk).map(x=>x.d)).size,done:!!(S.chain||{})[wk]}}
+function completeSide(id,why){const q=sqById(id),t=sqTier(id);if(!q||sideToday().some(x=>x.id===id&&x.b))return;S.side.push({d:today(),id,b:1,dm:t.dmg});const g=sqGrow(id);grant(t.xp,t.g,q[1]+' done'+(why||'')+'!'+g);
+  const B=board(),T=sideToday();if(B.every(z=>T.some(x=>x.id===z[0]&&x.b))&&!T.some(x=>x.id==='_clear')){S.side.push({d:today(),id:'_clear'});S.treats++;grant(SQB.xp,SQB.g,'Board cleared! +1 pet treat');
+    const c=chainWeek();if(!c.done&&c.n>=CHAIN_N){S.chain=S.chain||{};S.chain[c.wk]=1;S.chests.push('iron');S.treats++;grant(50,25,`Quest chain complete: ${c.name}! Iron chest and a treat`)}}}
+function sideAuto(){const w=board().find(z=>z[0]==='walk');if(!w||sideToday().some(x=>x.id==='walk'&&x.b))return;const d=today(),hc=(S.walks||[]).find(x=>x.d===d&&x.src==='hc');
+  if(hc?hc.steps>=3000+w[2]*100:(walkDays()[d]||0)>=w[2])completeSide('walk',' (from your walking)')}
 const sqById=id=>SQ.find(s=>s[0]===id);
 const sqPool=()=>SQ.filter(s=>!avoidHit(s[4]).length);
 function board(){const d=today(),pool=sqPool(),n=S.reroll[d]||0,out=[],salt=S.recovery?(S.avoid||[]).join(''):'';let i=0;while(out.length<Math.min(3,pool.length)&&i<99){const s=pool[hash(d+':'+n+':'+i+salt)%pool.length];if(!out.includes(s))out.push(s);i++}return out}
@@ -991,16 +1007,18 @@ const lvChest=l=>l%10===0?'gilded':l%5===0?'iron':'wood';
 function grant(xp,gold,why){xp=Math.round(xp*petMult());gold=Math.round(gold*(1+bonus('gold')/100));const before=lvl(S.xp);S.xp+=xp;S.gold=(S.gold||0)+gold;const after=lvl(S.xp),ch=[];for(let l=before+1;l<=after;l++)ch.push(lvChest(l));
   checkAch().forEach(()=>ch.push('gilded'));if(checkWeekly())ch.push('iron');const np=checkPets();S.chests.push(...ch);save();
   toast(`<b>${why}</b> +${xp} XP · ${COIN} +${gold}${after>before?` · <b>Level ${after}!</b>`:''}${ch.length?` · ${ch.length} chest${ch.length>1?'s':''}`:''}${np.length?` · New companion: ${PETS[np[0]].n}!`:''}`)}
-function vSide(){const B=board(),T=sideToday(),done=id=>T.some(x=>x.id===id&&x.b),all=B.every(s=>done(s[0])),bonus=T.some(x=>x.id==='_clear'),extra=T.filter(x=>x.x).length,d=today();
+function vSide(){const B=board(),T=sideToday(),done=id=>T.some(x=>x.id===id&&x.b),all=B.every(z=>done(z[0])),bonus=T.some(x=>x.id==='_clear'),paid=T.filter(x=>x.x&&x.r).length,d=today(),c=chainWeek();
+  const tag=t=>t.n==='Standard'?'':`<span class="tg ${t.n==='Tough'?'up':''}" style="margin-left:6px">${t.n}</span>`;
   return `<section class="card side"><div class="row" style="justify-content:space-between"><h2>Side quests <!--MV--></h2><button class="chipb ${S.recovery?'on':''}" data-act="recov" data-v="${S.recovery?0:1}">Recovery mode ${S.recovery?'on':'off'}</button></div>
-  <p class="small mute" style="margin:4px 0 8px">Small things, any time. Each one is worth about a set: +${SQR.xp} XP and ${COIN} ${SQR.g}. Clear all three for +${SQB.xp} XP, ${COIN} ${SQB.g} and a pet treat.</p>${S.recovery?`<p class="small" style="margin:0 0 8px">Protecting: <b>${(S.avoid||[]).map(a=>AREAS[a]).join(', ')||'nothing yet'}</b> \u00b7 <button class="xn" data-act="areaopen">${D_area||!(S.avoid||[]).length?'done':'change'}</button></p>${D_area||!(S.avoid||[]).length?`<div class="chips" style="margin-bottom:10px">${Object.entries(AREAS).map(([k,n])=>`<button class="chipb ${(S.avoid||[]).includes(k)?'on':''}" data-act="area" data-v="${k}">${n}</button>`).join('')}</div>`:''}`:''}
-  ${B.map(s=>`<div class="sq ${done(s[0])?'ok':''}"><div><b>${s[1]} <button class="info" data-act="sqinfo" data-id="${s[0]}" aria-label="How to do ${s[1]}">i</button></b><span class="small mute">${s[2]} ${s[3]}</span></div>${done(s[0])?'<span class="tick">✓ Done</span>':`<button class="btn" data-act="sqdone" data-id="${s[0]}">Done</button>`}</div>`).join('')}
+  <p class="small mute" style="margin:4px 0 8px">Small things, any time. Quick ones pay +${TIERS.q.xp} XP, standard +${TIERS.s.xp} and tough +${TIERS.t.xp}, plus gold. Clear all three for +${SQB.xp} XP, ${COIN} ${SQB.g} and a pet treat.${S.recovery?'':' Targets grow as you get stronger.'}</p>${S.recovery?`<p class="small" style="margin:0 0 8px">Protecting: <b>${(S.avoid||[]).map(a=>AREAS[a]).join(', ')||'nothing yet'}</b> · <button class="xn" data-act="areaopen">${D_area||!(S.avoid||[]).length?'done':'change'}</button></p>${D_area||!(S.avoid||[]).length?`<div class="chips" style="margin-bottom:10px">${Object.entries(AREAS).map(([k,n])=>`<button class="chipb ${(S.avoid||[]).includes(k)?'on':''}" data-act="area" data-v="${k}">${n}</button>`).join('')}</div>`:''}`:''}
+  <div class="chain"><span class="small"><b>Weekly chain · ${c.name}</b> ${c.done?'· complete ✓':`· clear the board on ${CHAIN_N} days for an iron chest`}</span><div class="pips">${Array.from({length:CHAIN_N},(_,k)=>`<i class="${k<c.n?'on':''}"></i>`).join('')}<span class="small mute">${Math.min(c.n,CHAIN_N)}/${CHAIN_N}</span></div></div>
+  ${B.map(z=>{const t=sqTier(z[0]),l=sqLvl(z[0]),a=sqAmt(z);return`<div class="sq ${done(z[0])?'ok':''}"><div><b>${z[1]}${tag(t)} <button class="info" data-act="sqinfo" data-id="${z[0]}" aria-label="How to do ${z[1]}">i</button></b><span class="small mute">${a} ${z[3]}${l?` · <span class="up">▲ from ${z[2]}</span> <button class="lnkbtn" data-act="sqease" data-id="${z[0]}">too much?</button>`:''}${z[0]==='walk'&&!done(z[0])?' · counts automatically from your walking':''}</span></div>${done(z[0])?'<span class="tick">✓ Done</span>':`<button class="btn" data-act="sqdone" data-id="${z[0]}">Done</button>`}</div>`}).join('')}
   <div class="row" style="margin-top:10px">${all?(bonus?'<span class="small mute">Board cleared. New side quests tomorrow.</span>':''):`${(S.reroll[d]||0)<1&&!T.some(x=>x.b)?'<button class="ghost add" data-act="reroll">Swap for different ones</button>':''}`}</div>
-  <details class="more" ${D_more?'open':''}><summary>Do something else \u00b7 ${extra%SQX.per}/${SQX.per} toward a side-quest reward${Math.floor(extra/SQX.per)>=SQX.cap?' (daily max reached)':''}</summary><p class="small mute" style="margin:6px 0 0">Every ${SQX.per} activities you log here earn one side quest's reward. Each one still counts as an active day.</p><div class="sqx">${sqPool().map(s=>`<span class="sqxi"><button class="chipb" data-act="sqx" data-id="${s[0]}">${s[1]} \u00b7 ${s[2]} ${s[3]}</button><button class="info" data-act="sqinfo" data-id="${s[0]}" aria-label="How to do ${s[1]}">i</button></span>`).join('')}</div></details></section>`}
+  <details class="more" ${D_more?'open':''}><summary>Do something else · each pays a third of a side quest${paid>=SQX.cap?' (daily max reached)':` · ${paid}/${SQX.cap} today`}</summary><p class="small mute" style="margin:6px 0 0">For when the board isn’t your thing. Each one pays right away, about a third of a board quest, and counts as an active day. After ${SQX.cap} a day they still log, without rewards.</p><div class="sqx">${sqPool().map(z=>`<span class="sqxi"><button class="chipb" data-act="sqx" data-id="${z[0]}">${z[1]} · ${sqAmt(z)} ${z[3]}</button><button class="info" data-act="sqinfo" data-id="${z[0]}" aria-label="How to do ${z[1]}">i</button></span>`).join('')}</div></details></section>`}
 const BOSSES=[{m:'Skeleton_Minion',n:'Rattlebones the Minion'},{m:'Skeleton_Warrior',n:'Sir Grimhelm'},{m:'Skeleton_Rogue',n:'Whisperbone the Sniper'},{m:'Skeleton_Mage',n:'Hexmaw the Bonecaller'}];
 function bossWeek(){const wk=weekKey(today()),B=BOSSES[hash(wk)%BOSSES.length],hp=S.recovery?450:160*S.hero.days;let dmg=0;
   weekLogs().forEach(l=>{l.ex.forEach(e=>dmg+=e.sets.length*10);dmg+=(l.prs?.length||0)*50});const bb=1+bonus('boss')/100;
-  S.side.filter(x=>weekKey(x.d)===wk).forEach(x=>dmg+=x.id==='_clear'?SQB.dmg:x.x?SQX.dmg:SQR.dmg);
+  S.side.filter(x=>weekKey(x.d)===wk).forEach(x=>dmg+=x.id==='_clear'?SQB.dmg:x.dm!=null?x.dm:x.x?SQX.dmg:SQR.dmg);
   Object.entries(S.tavern).forEach(([d,t])=>{if(weekKey(d)===wk&&t.pt)dmg+=30});
   (S.walks||[]).forEach(w=>{if(weekKey(w.d)===wk)dmg+=Math.floor((w.c||0)/2)});
   dmg=Math.round(dmg*bb);const st=S.boss[wk]||{};return{wk,...B,hp,dmg:Math.min(dmg,hp),dead:dmg>=hp,claimed:!!st.claimed,seen:st.seen||0}}
@@ -1189,7 +1207,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
     if(!(n>0)){toast(S.walkUnit==='steps'?'Enter your steps first.':'Enter how many minutes you walked.');return}n=Math.min(n,600);
     const d=today(),c=Math.max(0,Math.min(n,WALK.cap-walkCredit(d))),xp=c,gold=Math.floor((walkCredit(d)+c)/5)-Math.floor(walkCredit(d)/5),x0=S.xp,g0=S.gold||0;
     if(NATIVE&&S.stepSync)return;const before=(walkDays()[d]||0)>=WALK.min;S.walks=S.walks||[];const W={d,m:n,c,x:0,g:0};S.walks.push(W);if(S.pet){const P=pd(S.pet);P.fed=Math.max(P.fed||0,Date.now()-36e5*6)}
-    const nowDay=(walkDays()[d]||0)>=WALK.min;if(c){grant(xp,gold,`Walked ${n} min${!before&&nowDay?' \u00b7 walk day!':''}`);W.x=S.xp-x0;W.g=(S.gold||0)-g0;save()}else{save();toast(`Logged ${n} min. Today\u2019s walking rewards are already maxed.`)}keep(render);return}
+    const nowDay=(walkDays()[d]||0)>=WALK.min;if(c){grant(xp,gold,`Walked ${n} min${!before&&nowDay?' \u00b7 walk day!':''}`);W.x=S.xp-x0;W.g=(S.gold||0)-g0;save()}else{save();toast(`Logged ${n} min. Today\u2019s walking rewards are already maxed.`)}sideAuto();keep(render);return}
   if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
   if(act==='fs'){toggleFs();return}
   if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
@@ -1214,10 +1232,11 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='item')itemModal(b.dataset.id);
   if(act==='guide')guideModal(b.dataset.id);
   if(act==='recov'){S.recovery=v==='1';save();if(TD){settingsModal()}keep(render);toast(S.recovery?'<b>Recovery mode on.</b> Pick the areas to protect on the side-quest card; active days count toward your week.':'<b>Recovery mode off.</b> Gym quests count toward your week again.')}
-  if(act==='sqdone'){const id=b.dataset.id,s=sqById(id);if(!s||sideToday().some(x=>x.id===id&&x.b))return;S.side.push({d:today(),id,b:1});grant(SQR.xp,SQR.g,s[1]+' done!');
-    const B=board(),T=sideToday();if(B.every(q=>T.some(x=>x.id===q[0]&&x.b))&&!T.some(x=>x.id==='_clear')){S.side.push({d:today(),id:'_clear'});S.treats++;grant(SQB.xp,SQB.g,'Board cleared! +1 pet treat')}keep(render)}
-  if(act==='sqx'){const id=b.dataset.id,s=sqById(id);S.side.push({d:today(),id,x:1});const n=sideToday().filter(x=>x.x).length;D_more=true;
-    if(n%SQX.per===0&&n/SQX.per<=SQX.cap)grant(SQR.xp,SQR.g,`${SQX.per} activities done \u2014 side quest reward!`);else{save();toast(`<b>${s[1]} logged.</b> ${n/SQX.per>SQX.cap?'Daily reward max reached \u2014 still counts as active.':`${n%SQX.per}/${SQX.per} toward a side-quest reward.`}`)}keep(render)}
+  if(act==='sqdone'){completeSide(b.dataset.id);keep(render)}
+  if(act==='sqx'){const id=b.dataset.id,q=sqById(id);if(!q)return;const t=sqTier(id),paid=sideToday().filter(x=>x.x&&x.r).length;D_more=true;
+    if(paid<SQX.cap){const dm=Math.round(t.dmg/3);S.side.push({d:today(),id,x:1,r:1,dm});const g=sqGrow(id);grant(Math.round(t.xp/3),Math.max(1,Math.round(t.g/3)),`${q[1]} logged`+g)}
+    else{S.side.push({d:today(),id,x:1,dm:0});save();toast(`<b>${q[1]} logged.</b> Today’s extra rewards are maxed. It still counts as an active day.`)}keep(render)}
+  if(act==='sqease'){const id=b.dataset.id;S.sqLvl=S.sqLvl||{};if(S.sqLvl[id]>0){S.sqLvl[id]--;S.sqN=S.sqN||{};S.sqN[id]=0;const q=sqById(id);save();keep(render);toast(`Eased off: ${q[1]} is back to ${sqAmt(q)} ${q[3]}.`)}return}
   if(act==='area'){S.avoid=S.avoid||[];S.avoid=S.avoid.includes(v)?S.avoid.filter(x=>x!==v):[...S.avoid,v];save();if(TD)settingsModal();keep(render)}
   if(act==='areaopen'){D_area=!D_area;keep(render)}
   if(act==='sqinfo')sqInfo(b.dataset.id);
