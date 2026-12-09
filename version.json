@@ -1,6 +1,6 @@
 {
-  "version": "0.2.1",
-  "zip": "bundles/0.2.1.zip",
-  "checksum": "32e7329b49ff3d3e93bb337b3dd10ac750bbf97e4caa9093eb6b78dbd5e0d679",
-  "notes": "More than one hero on a phone: Settings, Heroes on this phone."
+  "version": "0.2.2",
+  "zip": "bundles/0.2.2.zip",
+  "checksum": "1bf2afd387915f21a929a59cac2cbe34f01af1b398cd554b905c5a29b08c1366",
+  "notes": "Boss fights: real attacks for every weapon (arrows, spells, sword swings), impact effects, and a replay button."
 }

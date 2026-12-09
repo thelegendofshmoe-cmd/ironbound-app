@@ -1117,12 +1117,13 @@ function vBossCard(){const b=bossWeek(),pc=100-b.dmg/b.hp*100;
   <div class="hp"><i style="width:${pc.toFixed(1)}%"></i><span>${num(b.hp-b.dmg)} / ${num(b.hp)} HP</span></div>
   <p class="small mute" style="margin:6px 0 10px">Every set you finish hits for 10, PRs crit for 50, side quests for ${SQR.dmg}, PT sessions for 30 and walks for 1 every 2 minutes. Beat it by Sunday night for a gilded chest and ${COIN} 100.</p>
   <button class="btn" data-act="boss">Enter the dungeon</button></section>`}
-function bossModal(){const b=bossWeek(),fresh=b.dmg-b.seen,pc=100-b.dmg/b.hp*100;
+let bossKill=false,bossReplay=null;
+function bossModal(){const b=bossWeek(),fresh=b.dmg-b.seen,pc=100-b.dmg/b.hp*100;bossKill=fresh>0&&b.dead;
   modal(`<div class="mh"><h2>${b.n}</h2><button class="ghost" data-act="close">Close</button></div><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="boss"></div><div class="ph">${H3fail?'':'Descending…'}</div></div>
   <div class="hp"><i style="width:${pc.toFixed(1)}%"></i><span>${num(b.hp-b.dmg)} / ${num(b.hp)} HP</span></div>
   <p>${fresh>0?`<b>You hit for ${num(fresh)} damage</b> since your last visit.`:b.dead?'The boss is down.':'Train to deal damage, then come back to watch it land.'}</p>
-  ${b.dead&&!b.claimed?`<button class="btn gold" data-act="bossclaim">Claim: gilded chest + ${COIN} 100</button>`:''}`,true);
-  if(fresh>0){S.boss[b.wk]={...(S.boss[b.wk]||{}),seen:b.dmg};save();setTimeout(()=>{if(H3&&!$('#modal').hidden)H3.hitBoss(b.dead)},1300)}}
+  ${fresh>0&&!H3fail?'<button class="lnkbtn" data-act="bossreplay" style="margin:0 0 10px">\u21bb Watch the attack again</button><br>':''}${b.dead&&!b.claimed?`<button class="btn gold" data-act="bossclaim">Claim: gilded chest + ${COIN} 100</button>`:''}`,true);
+  if(fresh>0){S.boss[b.wk]={...(S.boss[b.wk]||{}),seen:b.dmg};save();const n=fresh>=150?3:fresh>=50?2:1;bossReplay=[b.dead,n];setTimeout(()=>{bossKill=false;if(H3&&!$('#modal').hidden)H3.hitBoss(b.dead,n)},1300)}}
 function vTavern(){const t=S.tavern[today()]||{};
   return `<section class="card"><h2>The Hearth &amp; Hound tavern</h2><p class="small mute" style="margin-top:4px">Recovery counts. Log it here once a day. Both count as an active day.</p>
   <div class="bt"><div><b>Log a PT or mobility session</b><div class="small mute">Your physical therapy, stretching or rehab work · +60 XP · ${COIN} 15 · 30 boss damage</div></div>${t.pt?'<span class="small mute">Logged today</span>':'<button class="btn" data-act="pt">Log it</button>'}</div>
@@ -1157,7 +1158,7 @@ const gearSpec=G=>{const w=i=>i?{art:i.art,r:i.r,t:i.t}:null;return{head:!!G.hea
 function spec3D(h){const k=h.dataset.h3d;let G,model,pet;
   if(k==='member'){const m=roster().find(x=>x.id===h.dataset.id);if(m)return{model:m.model,head:m.head,cape:m.cape,weapon:m.weapon,offhand:m.offhand,dye:m.dye,shave:m.shave,pet:m.pet,aura:m.aura,portrait:false,showItem:null}}
   if(k==='town'){const v=h.dataset.v;return{scene:v,npc:v==='shop'?'Rogue':v==='forge'?'Knight':'Barbarian',model:null,portrait:false}}
-  if(k==='chest'||k==='boss'){const bw=k==='boss'?bossWeek():null;return{scene:'dungeon',model:S.hero.model||DEFM[S.hero.cls],dye:S.hero.dye||{},shave:!!S.hero.shave,...gearSpec(eqGear()),pet:null,aura:null,portrait:false,chest:k==='chest'?h.dataset.t:null,boss:bw?{model:bw.m,dead:bw.dead}:null}}
+  if(k==='chest'||k==='boss'){const bw=k==='boss'?bossWeek():null;return{scene:'dungeon',model:S.hero.model||DEFM[S.hero.cls],dye:S.hero.dye||{},shave:!!S.hero.shave,...gearSpec(eqGear()),pet:null,aura:null,portrait:false,chest:k==='chest'?h.dataset.t:null,boss:bw?{model:bw.m,dead:bw.dead&&!bossKill}:null}}
   if(k==='creator'){G=creator==='new'||D.cls!==S.hero.cls?kitGear(D.cls):eqGear();model=D.model;var dye=D.dye,shave=D.shave;pet=creator==='new'?(D.cls==='ranger'?'wolf':null):S.pet}
   else{G=eqGear();if(k==='try'){const it=S.inv.find(i=>i.id===h.dataset.id);if(it){G={...G,[it.slot]:it};if(it.slot==='ring'||it.slot==='neck')var show={art:it.art,c:it.c,t:it.t,r:it.r}}}model=S.hero.model||DEFM[S.hero.cls];pet=S.pet}
   const best=Object.values(G).map(i=>i.r).sort((a,b)=>RORD.indexOf(a)-RORD.indexOf(b))[0],w=i=>i?{art:i.art,r:i.r,t:i.t}:null;
@@ -1305,6 +1306,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
   if(act==='fs'){toggleFs();return}
   if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
+  if(act==='bossreplay'){if(H3&&bossReplay)H3.hitBoss(...bossReplay);return}
   if(act==='addhero'){addHero();return}
   if(act==='cancelNew'){NEWPID=null;creator=null;D=null;location.hash='#quest';render();return}
   if(act==='switchhero'){switchHero(b.dataset.id);return}

@@ -96,11 +96,12 @@ async function weaponObj(it){const list=WMAP[it.art]||WMAP.sword,ri=Math.max(0,R
   o.traverse(m=>{if(m.isMesh){m.castShadow=true;if(glow){m.material=m.material.clone();m.material.emissive=new THREE.Color(it.t);m.material.emissiveIntensity=.55}}});
   if(glow){const l=new THREE.PointLight(new THREE.Color(it.t),3,2.2);l.position.y=.6;o.add(l)}return o}
 
+let curW=null,curO=null;
 let boss=null,bossKey='',bossMixer=null,bossAct=null,chest=null,chestKey='',lid=null,lidT=0,lidCur=0,chestLight=null;
 const BOSS_ATTACH={Skeleton_Warrior:['Skeleton_Axe','Skeleton_Shield_Large_A'],Skeleton_Minion:['Skeleton_Blade',null],Skeleton_Rogue:['Skeleton_Crossbow',null],Skeleton_Mage:['Skeleton_Staff',null]};
 function bossPlay(n,loop){if(!bossMixer||!clips||!clips[n])return;const a=bossMixer.clipAction(clips[n]);a.reset();a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;a.fadeIn(.2).play();
-  if(bossAct&&bossAct!==a)bossAct.fadeOut(.2);bossAct=a;if(!loop&&!/Death/.test(n)){const back=e=>{if(e.action!==a)return;bossMixer.removeEventListener('finished',back);bossPlay('Idle_B',true)};bossMixer.addEventListener('finished',back)}}
-async function setBoss(b){const key=b?b.model:'';if(key!==bossKey){bossKey=key;if(boss){turn.remove(boss);boss=null;bossMixer=null;bossAct=null}
+  if(bossAct&&bossAct!==a)bossAct.fadeOut(.2);bossAct=a;if(!loop&&!/Death/.test(n)){const back=e=>{if(e.action!==a)return;bossMixer.removeEventListener('finished',back);if(bossAct===a)bossPlay('Idle_B',true)};bossMixer.addEventListener('finished',back)}}
+async function setBoss(b){const key=b?b.model:'';if(key!==bossKey){bossKey=key;flashMats=null;if(boss){turn.remove(boss);boss=null;bossMixer=null;bossAct=null}
   if(b){const g=await load(`boss/${b.model}.glb`);await getClips();const m=skClone(g.scene);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});m.updateMatrixWorld(true);
     const bb=new THREE.Box3().setFromObject(m);m.position.y=-bb.min.y;m.scale.setScalar(1.12);boss=m;turn.add(m);bossMixer=new THREE.AnimationMixer(m);
     const [w,o]=BOSS_ATTACH[b.model]||[];const R=m.getObjectByName('handslotr'),L=m.getObjectByName('handslotl');
@@ -166,6 +167,7 @@ async function applyNow(s){
     mixer=new THREE.AnimationMixer(hero);actions={};curAct=null;play('Idle_A',true);wKey='';petKey='~';frameCam()}
   try{lookApply(s)}catch(e){console.warn('look',e)}
   hero.traverse(o=>{const n=o.name||'';if(/Helmet|Hat|Mask/.test(n))o.visible=!!s.head;else if(/Cape/.test(n))o.visible=!!s.cape;else if(/Quiver/.test(n))o.visible=s.weapon?.art==='bow'});
+  curW=s.weapon||null;curO=s.offhand||null;
   const wk=JSON.stringify([s.weapon,s.offhand]);
   if(wk!==wKey){wKey=wk;attached.forEach(o=>o.parent&&o.parent.remove(o));attached=[];
     const R=bone('handslotr','handslot.r'),L=bone('handslotl','handslot.l'),two=s.weapon&&(s.weapon.art==='staff'||s.weapon.art==='bow');
@@ -181,12 +183,12 @@ async function applyNow(s){
       petMixer=new THREE.AnimationMixer(o);const cl=g.animations||[];const c=cl.find(a=>/idle/i.test(a.name))||cl.find(a=>/fly|swim|walk/i.test(a.name))||cl[0];if(c)petMixer.clipAction(c).play()}
       catch(e){console.warn('pet',e)}}}
   await setBoss(s.boss||null);await setChest(s.chest||null);
-  const duo=!!(s.boss||s.chest);hero.position.x=duo?-heroH*.42:0;hero.rotation.y=duo?.7:0;aura.position.x=hero.position.x;turn.rotation.y=0;
+  const duo=!!(s.boss||s.chest);fightStop();hero.position.x=duo?-heroH*.42:0;hero.rotation.y=duo?.7:0;aura.position.x=hero.position.x;turn.rotation.y=0;
   if(petObj)petObj.visible=!duo;frameCam();need=true}
 
 function frameCam(){if(!host)return;const asp=cam.aspect||1,fh=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
   if(npc&&npc.parent&&!(hero&&hero.visible)){const d=Math.max(1.9/fh,2.5/(fh*asp));cam.position.set(0,2.6,d-1);cam.lookAt(0,1.45,-.8);sun.shadow.camera.updateProjectionMatrix();return}
-  const wide=(boss||chest)?2.1:1.6,dH=heroH*1.25/(2*fh),dW=heroH*wide/(2*fh*asp),d=Math.max(dH,dW);cam.position.set(0,heroH*.62,d);cam.lookAt(0,heroH*.47,0);
+  const wide=(boss||chest)?2.1:1.6,dH=heroH*1.25/(2*fh),dW=heroH*wide/(2*fh*asp),d=Math.max(dH,dW);cam.position.set(0,heroH*.62,d);cam.lookAt(0,heroH*.47,0);camBase.copy(cam.position);
   sun.shadow.camera.updateProjectionMatrix()}
 function setBG(){if(sceneName!=='forest'){const bg=new THREE.Color(sceneName==='shop'?0x1a1612:sceneName==='forge'?0x1a100a:0x17120e);scene.background=bg;scene.fog=new THREE.Fog(bg,heroH*4,heroH*8);return}
   const cs=getComputedStyle(document.documentElement),c=new THREE.Color((cs.getPropertyValue('--pine')||'#1f4a3a').trim()||'#1f4a3a');
@@ -199,9 +201,66 @@ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,r:turn.rotation.y};cv.st
 cv.addEventListener('pointermove',e=>{if(drag)turn.rotation.y=drag.r+(e.clientX-drag.x)*.012});
 const endDrag=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
+const camBase=new THREE.Vector3();
+/* ---------- boss fight: each weapon gets its own attack (KayKit Character Animations 1.1, CC0) ---------- */
+let combatP=null;const combatClips=()=>combatP||(combatP=load('anim/Rig_Medium_Combat.glb').then(g=>g.animations.forEach(a=>{if(!clips[a.name])clips[a.name]=a})).catch(e=>console.warn('combat clips',e)));
+const MAGIC=/^(staff|orb|tome)$/,SHIELD=/^(buckler|kite)$/;
+// clip, seconds into the clip when the blow lands
+const MELEE={sword:[['Melee_1H_Attack_Slice_Diagonal',.45],['Melee_1H_Attack_Chop',.62]],axe:[['Melee_1H_Attack_Chop',.62],['Melee_2H_Attack_Chop',.8]],
+  hammer:[['Melee_2H_Attack_Chop',.8],['Melee_1H_Attack_Jump_Chop',.78]],dagger:[['Melee_1H_Attack_Stab',.55],['Melee_1H_Attack_Slice_Diagonal',.45]],
+  none:[['Melee_Unarmed_Attack_Punch_A',.47],['Melee_Unarmed_Attack_Kick',.45]]};
+let fight=0,fx=[],lunge=null,shake=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function fightStop(){fight++;if(lunge&&hero){hero.position.x=lunge.x0;hero.rotation.y=lunge.r0;aura.position.x=lunge.x0}lunge=null;fx.forEach(f=>f.o.parent&&f.o.parent.remove(f.o));fx=[];shake=0;bossFlash(0)}
+function attackStyle(){const w=curW?.art,o=curO?.art;if(w==='bow')return{kind:'bow'};
+  if(MAGIC.test(w||'')||(!w&&MAGIC.test(o||'')))return{kind:'magic',tint:(MAGIC.test(w||'')?curW:curO).t||'#7fd0ff'};
+  let list=(MELEE[w]||(w?MELEE.sword:MELEE.none)).slice();if(w==='dagger'&&o==='dagger')list=[['Melee_Dualwield_Attack_Slice',.75],...list];
+  if(SHIELD.test(o||''))list.push(['Melee_Block_Attack',.4]);return{kind:'melee',list}}
+const handPos=left=>{const b=(left?bone('handslotl','handslot.l'):bone('handslotr','handslot.r'))||hero;const v=new THREE.Vector3();b.getWorldPosition(v);return turn.worldToLocal(v)};
+const bossPos=()=>new THREE.Vector3(boss.position.x-heroH*.06,heroH*.55,boss.position.z);
+let flashMats=null;function bossFlash(k){if(!boss)return;if(!flashMats){flashMats=[];boss.traverse(m=>{if(m.isMesh&&m.material?.emissive){m.material=m.material.clone();flashMats.push(m.material)}})}
+  flashMats.forEach(m=>{m.emissive.setRGB(k,k*.18,k*.08);m.emissiveIntensity=1})}
+function burst(at,color,big){const g=new THREE.Group();g.position.copy(at);const c=new THREE.Color(color);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(heroH*.03,heroH*.042,28),new THREE.MeshBasicMaterial({color:c,transparent:true,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ring.lookAt(cam.position.clone().sub(turn.position));g.add(ring);
+  const sparks=[];for(let i=0;i<(big?18:10);i++){const m=new THREE.Mesh(new THREE.SphereGeometry(heroH*.014,6,4),new THREE.MeshBasicMaterial({color:c.clone().lerp(new THREE.Color(0xffffff),Math.random()*.6),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    m.userData.v=new THREE.Vector3(Math.random()-.5,Math.random()*.9,Math.random()-.3).normalize().multiplyScalar(heroH*(big?1.6:1.1)*(.5+Math.random()));g.add(m);sparks.push(m)}
+  const l=new THREE.PointLight(c,big?10:6,heroH*1.2,1.8);g.add(l);turn.add(g);
+  fx.push({o:g,life:big?.7:.5,age:0,step(f,dt){const k=f.age/f.life;ring.scale.setScalar(1+k*(big?7:4.5));ring.material.opacity=(1-k)*.9;l.intensity=(big?10:6)*(1-k);
+    sparks.forEach(m=>{m.position.addScaledVector(m.userData.v,dt);m.userData.v.y-=heroH*2.2*dt;m.material.opacity=1-k})}})}
+function projectile(kind,tint){return new Promise(res=>{const from=handPos(kind==='bow'),to=bossPos();let o,trail=null;
+  if(kind==='bow'){o=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.8}),tip=new THREE.MeshStandardMaterial({color:0xc9d2da,metalness:.8,roughness:.3});
+    const L=heroH*.3,sh=new THREE.Mesh(new THREE.CylinderGeometry(heroH*.007,heroH*.007,L,6),wood);sh.rotation.x=Math.PI/2;o.add(sh);
+    const hd=new THREE.Mesh(new THREE.ConeGeometry(heroH*.018,heroH*.05,6),tip);hd.rotation.x=Math.PI/2;hd.position.z=L/2;o.add(hd);
+    const fl=new THREE.MeshStandardMaterial({color:0xe8e2d0,side:THREE.DoubleSide});for(const r of[0,Math.PI/2]){const f=new THREE.Mesh(new THREE.PlaneGeometry(heroH*.035,heroH*.06),fl);f.rotation.set(Math.PI/2,0,r);f.position.z=-L/2+heroH*.03;o.add(f)}}
+  else{const c=new THREE.Color(tint);o=new THREE.Group();o.add(new THREE.Mesh(new THREE.SphereGeometry(heroH*.045,12,8),new THREE.MeshBasicMaterial({color:c.clone().lerp(new THREE.Color(0xffffff),.45)})));
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(heroH*.08,12,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false}));o.add(halo);o.add(new THREE.PointLight(c,9,heroH*1.2,1.6));trail={c,t:0}}
+  o.position.copy(from);turn.add(o);const dur=kind==='bow'?.26:.42,arc=kind==='bow'?heroH*.06:heroH*.14,id=fight;
+  fx.push({o,life:dur,age:0,step(f,dt){const k=Math.min(1,f.age/dur),p=from.clone().lerp(to,k);p.y+=Math.sin(k*Math.PI)*arc;
+    const ahead=from.clone().lerp(to,Math.min(1,k+.05));ahead.y+=Math.sin(Math.min(1,k+.05)*Math.PI)*arc;o.position.copy(p);o.lookAt(ahead);
+    if(trail&&(trail.t+=dt)>.02){trail.t=0;const d=new THREE.Mesh(new THREE.SphereGeometry(heroH*.03,8,6),new THREE.MeshBasicMaterial({color:trail.c,transparent:true,opacity:.6,depthWrite:false}));d.position.copy(p);turn.add(d);
+      fx.push({o:d,life:.3,age:0,step(g){d.material.opacity=.6*(1-g.age/g.life);d.scale.setScalar(1-g.age/g.life*.7)}})}},
+    done(){if(id===fight)res()}})})}
+async function landHit(dead,last,color){if(!boss)return;const big=dead&&last;burst(bossPos(),color,big);shake=big?.45:.18;
+  bossFlash(.4);setTimeout(()=>bossFlash(.18),70);setTimeout(()=>bossFlash(0),160);
+  bossPlay(big?'Death_A':(Math.random()<.5?'Hit_A':'Hit_B'),false)}
+async function hitBoss(dead,n){fightStop();const id=fight;if(!hero||!boss){return}
+  await combatClips();if(id!==fight)return;const st=attackStyle(),count=Math.max(1,Math.min(3,n|0||1)),baseX=hero.position.x,baseR=hero.rotation.y;
+  for(let i=0;i<count;i++){if(id!==fight)return;const last=i===count-1;
+    if(st.kind==='bow'){lunge={x0:baseX,r0:baseR,dx:0,dr:.6,t:0,inn:.25,hold:2.1};play('Ranged_Bow_Draw',false);await wait(950);if(id!==fight)return;
+      play('Ranged_Bow_Release',false);await wait(60);await projectile('bow');if(id!==fight)return;await landHit(dead,last,'#f4e7c2');await wait(last?500:350)}
+    else if(st.kind==='magic'){lunge={x0:baseX,r0:baseR,dx:0,dr:.55,t:0,inn:.2,hold:1.2};play('Ranged_Magic_Shoot',false);await wait(260);if(id!==fight)return;
+      await projectile('magic',st.tint);if(id!==fight)return;await landHit(dead,last,st.tint);await wait(last?500:300)}
+    else{const [clip,at]=st.list[(i+(Math.random()*st.list.length|0))%st.list.length];lunge={x0:baseX,r0:baseR,dx:heroH*.33,dr:.75,t:0,inn:.22,hold:at+.25};
+      play(clip,false);await wait(at*1000);if(id!==fight)return;await landHit(dead,last,curW?.t||'#ffd27a');await wait(last?650:420)}}
+  if(id===fight&&!dead)setTimeout(()=>{if(id===fight&&boss)bossPlay('Skeletons_Taunt',false)},900)}
+function fightTick(dt){if(lunge&&hero){const L=lunge;L.t+=dt;const out=.35;let k;
+    if(L.t<L.inn)k=L.t/L.inn;else if(L.t<L.inn+L.hold)k=1;else if(L.t<L.inn+L.hold+out)k=1-(L.t-L.inn-L.hold)/out;else{k=0;lunge=null}
+    k=k*k*(3-2*k);hero.position.x=L.x0+L.dx*k;hero.rotation.y=L.r0+L.dr*k;aura.position.x=hero.position.x}
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.age+=dt;f.step(f,dt);if(f.age>=f.life){f.o.parent&&f.o.parent.remove(f.o);fx.splice(i,1);f.done&&f.done()}}
+  if(shake>0){shake=Math.max(0,shake-dt);const a=shake*heroH*.03;cam.position.set(camBase.x+(Math.random()-.5)*a,camBase.y+(Math.random()-.5)*a,camBase.z)}
+  else if(camBase.lengthSq())cam.position.copy(camBase)}
 const clock=new THREE.Clock();let portraitKey='';
 function tick(){if(!host||!host.isConnected){running=false;return}requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05);if(!visible)return;
-  mixer?.update(dt);petMixer?.update(dt);bossMixer?.update(dt);npcMixer?.update(dt);if(showG){showG.rotation.y+=dt*1.3;showG.position.y=heroH*(.62+Math.sin(performance.now()/600)*.02)}const t=performance.now();
+  mixer?.update(dt);petMixer?.update(dt);bossMixer?.update(dt);fightTick(dt);npcMixer?.update(dt);if(showG){showG.rotation.y+=dt*1.3;showG.position.y=heroH*(.62+Math.sin(performance.now()/600)*.02)}const t=performance.now();
   if(lid){lidCur+=(lidT-lidCur)*Math.min(1,dt*7);lid.rotation.x=-lidCur;if(chestLight)chestLight.intensity=lidCur>0?14*lidCur+Math.sin(t/90)*2:0}
   if(sceneName!=='forest')torches.forEach((l,i)=>l.intensity=26+Math.sin(t/110+i*2)*4+Math.sin(t/37+i)*2);
   if(petHop>0&&petObj){petHop=Math.max(0,petHop-dt);petObj.position.y=petY+Math.abs(Math.sin(petHop*9))*heroH*.12}
@@ -224,7 +283,7 @@ function unmount(){io.disconnect();ro.disconnect();host=null;cv.remove()}
 
 window.Hero3D={mount,unmount,play:(n)=>play(n,false),
   openChest(){lidT=1.15;play('Interact',false)},
-  hitBoss(dead){play('Throw',false);setTimeout(()=>bossPlay(dead?'Death_A':(Math.random()<.5?'Hit_A':'Hit_B'),false),450)},
+  hitBoss(dead,n){hitBoss(dead,n).catch(e=>console.warn('fight',e))},
   petHappy(){petHop=1.1;play('Interact',false)},
   npcAct(n){npcPlay(n||'Interact',false)}};
 window.dispatchEvent(new Event('hero3d-ready'));
