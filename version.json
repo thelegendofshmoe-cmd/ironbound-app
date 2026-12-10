@@ -1,6 +1,6 @@
 {
-  "version": "0.2.2",
-  "zip": "bundles/0.2.2.zip",
-  "checksum": "1bf2afd387915f21a929a59cac2cbe34f01af1b398cd554b905c5a29b08c1366",
-  "notes": "Boss fights: real attacks for every weapon (arrows, spells, sword swings), impact effects, and a replay button."
+  "version": "0.2.3",
+  "zip": "bundles/0.2.3.zip",
+  "checksum": "2c7b1e9d949bde0c2669f0d62b0493a713ca6160c7c7b81f2ec6d77860314fca",
+  "notes": "Archers hold the bow properly: upright bow, nocked arrow, string pulls back on the draw."
 }

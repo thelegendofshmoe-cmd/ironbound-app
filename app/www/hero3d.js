@@ -94,7 +94,9 @@ const bone=(...ns)=>{for(const n of ns){const o=hero.getObjectByName(n);if(o)ret
 async function weaponObj(it){const list=WMAP[it.art]||WMAP.sword,ri=Math.max(0,RANK.indexOf(it.r)),f=list[Math.round(ri*(list.length-1)/4)];
   const g=await load(`weapons/${f}.gltf`),o=g.scene.clone(true);const glow=ri>=3;
   o.traverse(m=>{if(m.isMesh){m.castShadow=true;if(glow){m.material=m.material.clone();m.material.emissive=new THREE.Color(it.t);m.material.emissiveIntensity=.55}}});
-  if(glow){const l=new THREE.PointLight(new THREE.Color(it.t),3,2.2);l.position.y=.6;o.add(l)}return o}
+  if(glow){const l=new THREE.PointLight(new THREE.Color(it.t),3,2.2);l.position.y=.6;o.add(l)}
+  // these bows lie on their side compared with the archer animations: stand them up in the hand
+  if(it.art==='bow')o.rotation.y=-Math.PI/2;return o}
 
 let curW=null,curO=null;
 let boss=null,bossKey='',bossMixer=null,bossAct=null,chest=null,chestKey='',lid=null,lidT=0,lidCur=0,chestLight=null;
@@ -210,7 +212,7 @@ const MELEE={sword:[['Melee_1H_Attack_Slice_Diagonal',.45],['Melee_1H_Attack_Cho
   hammer:[['Melee_2H_Attack_Chop',.8],['Melee_1H_Attack_Jump_Chop',.78]],dagger:[['Melee_1H_Attack_Stab',.55],['Melee_1H_Attack_Slice_Diagonal',.45]],
   none:[['Melee_Unarmed_Attack_Punch_A',.47],['Melee_Unarmed_Attack_Kick',.45]]};
 let fight=0,fx=[],lunge=null,shake=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function fightStop(){fight++;if(lunge&&hero){hero.position.x=lunge.x0;hero.rotation.y=lunge.r0;aura.position.x=lunge.x0}lunge=null;fx.forEach(f=>f.o.parent&&f.o.parent.remove(f.o));fx=[];shake=0;bossFlash(0)}
+function fightStop(){fight++;nockOff();if(lunge&&hero){hero.position.x=lunge.x0;hero.rotation.y=lunge.r0;aura.position.x=lunge.x0}lunge=null;fx.forEach(f=>f.o.parent&&f.o.parent.remove(f.o));fx=[];shake=0;bossFlash(0)}
 function attackStyle(){const w=curW?.art,o=curO?.art;if(w==='bow')return{kind:'bow'};
   if(MAGIC.test(w||'')||(!w&&MAGIC.test(o||'')))return{kind:'magic',tint:(MAGIC.test(w||'')?curW:curO).t||'#7fd0ff'};
   let list=(MELEE[w]||(w?MELEE.sword:MELEE.none)).slice();if(w==='dagger'&&o==='dagger')list=[['Melee_Dualwield_Attack_Slice',.75],...list];
@@ -226,11 +228,21 @@ function burst(at,color,big){const g=new THREE.Group();g.position.copy(at);const
   const l=new THREE.PointLight(c,big?10:6,heroH*1.2,1.8);g.add(l);turn.add(g);
   fx.push({o:g,life:big?.7:.5,age:0,step(f,dt){const k=f.age/f.life;ring.scale.setScalar(1+k*(big?7:4.5));ring.material.opacity=(1-k)*.9;l.intensity=(big?10:6)*(1-k);
     sparks.forEach(m=>{m.position.addScaledVector(m.userData.v,dt);m.userData.v.y-=heroH*2.2*dt;m.material.opacity=1-k})}})}
+function arrowMesh(){const o=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.8}),tip=new THREE.MeshStandardMaterial({color:0xc9d2da,metalness:.8,roughness:.3});
+  const L=heroH*.36,sh=new THREE.Mesh(new THREE.CylinderGeometry(heroH*.006,heroH*.006,L,6),wood);sh.rotation.x=Math.PI/2;o.add(sh);
+  const hd=new THREE.Mesh(new THREE.ConeGeometry(heroH*.016,heroH*.045,6),tip);hd.rotation.x=Math.PI/2;hd.position.z=L/2;o.add(hd);
+  const fl=new THREE.MeshStandardMaterial({color:0xe8e2d0,side:THREE.DoubleSide});for(const r of[0,Math.PI/2]){const f=new THREE.Mesh(new THREE.PlaneGeometry(heroH*.03,heroH*.055),fl);f.rotation.set(Math.PI/2,0,r);f.position.z=-L/2+heroH*.035;o.add(f)}
+  o.traverse(m=>{if(m.isMesh)m.castShadow=true});o.userData.L=L;return o}
+// the arrow on the string while drawing: tail at the drawing hand, pointing through the bow hand
+let nock=null;function nockOn(){if(!nock){nock=arrowMesh();turn.add(nock)}nock.visible=true}function nockOff(){if(nock)nock.visible=false}
+const _pl=new THREE.Vector3(),_pr=new THREE.Vector3();
+let strDraw=0;function bowString(v){strDraw=v;attached.forEach(o=>o.traverse(m=>{if(m.isMesh&&m.morphTargetInfluences&&m.morphTargetInfluences.length)m.morphTargetInfluences[0]=v}))}
+function nockTick(){if(!hero)return;const L=bone('handslotl','handslot.l'),R=bone('handslotr','handslot.r');if(!L||!R)return;
+  const on=!!(nock&&nock.visible);if(!on){if(strDraw)bowString(0);return}
+  L.getWorldPosition(_pl);R.getWorldPosition(_pr);bowString(Math.max(0,Math.min(1,(_pl.distanceTo(_pr)-heroH*.12)/(heroH*.18))));turn.worldToLocal(_pl);turn.worldToLocal(_pr);const dir=_pl.clone().sub(_pr).normalize();
+  nock.position.copy(_pr).addScaledVector(dir,nock.userData.L/2-heroH*.01);nock.lookAt(_pl.clone().addScaledVector(dir,heroH))}
 function projectile(kind,tint){return new Promise(res=>{const from=handPos(kind==='bow'),to=bossPos();let o,trail=null;
-  if(kind==='bow'){o=new THREE.Group();const wood=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.8}),tip=new THREE.MeshStandardMaterial({color:0xc9d2da,metalness:.8,roughness:.3});
-    const L=heroH*.3,sh=new THREE.Mesh(new THREE.CylinderGeometry(heroH*.007,heroH*.007,L,6),wood);sh.rotation.x=Math.PI/2;o.add(sh);
-    const hd=new THREE.Mesh(new THREE.ConeGeometry(heroH*.018,heroH*.05,6),tip);hd.rotation.x=Math.PI/2;hd.position.z=L/2;o.add(hd);
-    const fl=new THREE.MeshStandardMaterial({color:0xe8e2d0,side:THREE.DoubleSide});for(const r of[0,Math.PI/2]){const f=new THREE.Mesh(new THREE.PlaneGeometry(heroH*.035,heroH*.06),fl);f.rotation.set(Math.PI/2,0,r);f.position.z=-L/2+heroH*.03;o.add(f)}}
+  if(kind==='bow'){o=arrowMesh();if(nock&&nock.visible){from.copy(nock.position)}nockOff()}
   else{const c=new THREE.Color(tint);o=new THREE.Group();o.add(new THREE.Mesh(new THREE.SphereGeometry(heroH*.045,12,8),new THREE.MeshBasicMaterial({color:c.clone().lerp(new THREE.Color(0xffffff),.45)})));
     const halo=new THREE.Mesh(new THREE.SphereGeometry(heroH*.08,12,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false}));o.add(halo);o.add(new THREE.PointLight(c,9,heroH*1.2,1.6));trail={c,t:0}}
   o.position.copy(from);turn.add(o);const dur=kind==='bow'?.26:.42,arc=kind==='bow'?heroH*.06:heroH*.14,id=fight;
@@ -245,14 +257,14 @@ async function landHit(dead,last,color){if(!boss)return;const big=dead&&last;bur
 async function hitBoss(dead,n){fightStop();const id=fight;if(!hero||!boss){return}
   await combatClips();if(id!==fight)return;const st=attackStyle(),count=Math.max(1,Math.min(3,n|0||1)),baseX=hero.position.x,baseR=hero.rotation.y;
   for(let i=0;i<count;i++){if(id!==fight)return;const last=i===count-1;
-    if(st.kind==='bow'){lunge={x0:baseX,r0:baseR,dx:0,dr:.6,t:0,inn:.25,hold:2.1};play('Ranged_Bow_Draw',false);await wait(950);if(id!==fight)return;
+    if(st.kind==='bow'){lunge={x0:baseX,r0:baseR,dx:0,dr:.6,t:0,inn:.25,hold:2.1};play('Ranged_Bow_Draw',false);await wait(480);if(id!==fight)return;nockOn();await wait(470);if(id!==fight)return;
       play('Ranged_Bow_Release',false);await wait(60);await projectile('bow');if(id!==fight)return;await landHit(dead,last,'#f4e7c2');await wait(last?500:350)}
     else if(st.kind==='magic'){lunge={x0:baseX,r0:baseR,dx:0,dr:.55,t:0,inn:.2,hold:1.2};play('Ranged_Magic_Shoot',false);await wait(260);if(id!==fight)return;
       await projectile('magic',st.tint);if(id!==fight)return;await landHit(dead,last,st.tint);await wait(last?500:300)}
     else{const [clip,at]=st.list[(i+(Math.random()*st.list.length|0))%st.list.length];lunge={x0:baseX,r0:baseR,dx:heroH*.33,dr:.75,t:0,inn:.22,hold:at+.25};
       play(clip,false);await wait(at*1000);if(id!==fight)return;await landHit(dead,last,curW?.t||'#ffd27a');await wait(last?650:420)}}
   if(id===fight&&!dead)setTimeout(()=>{if(id===fight&&boss)bossPlay('Skeletons_Taunt',false)},900)}
-function fightTick(dt){if(lunge&&hero){const L=lunge;L.t+=dt;const out=.35;let k;
+function fightTick(dt){nockTick();if(lunge&&hero){const L=lunge;L.t+=dt;const out=.35;let k;
     if(L.t<L.inn)k=L.t/L.inn;else if(L.t<L.inn+L.hold)k=1;else if(L.t<L.inn+L.hold+out)k=1-(L.t-L.inn-L.hold)/out;else{k=0;lunge=null}
     k=k*k*(3-2*k);hero.position.x=L.x0+L.dx*k;hero.rotation.y=L.r0+L.dr*k;aura.position.x=hero.position.x}
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.age+=dt;f.step(f,dt);if(f.age>=f.life){f.o.parent&&f.o.parent.remove(f.o);fx.splice(i,1);f.done&&f.done()}}
