@@ -1,6 +1,6 @@
 {
-  "version": "0.2.3",
-  "zip": "bundles/0.2.3.zip",
-  "checksum": "2c7b1e9d949bde0c2669f0d62b0493a713ca6160c7c7b81f2ec6d77860314fca",
-  "notes": "Archers hold the bow properly: upright bow, nocked arrow, string pulls back on the draw."
+  "version": "0.2.4",
+  "zip": "bundles/0.2.4.zip",
+  "checksum": "2dd618f5344be993ad569cf2b67c1464f06fdaab3a5ae87e698df7521bab2fc9",
+  "notes": "Bug fixes: steady step counting, safer updates, guild leave fix, and the 3D hero now works offline."
 }
