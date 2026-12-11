@@ -1,6 +1,6 @@
 {
-  "version": "0.2.4",
-  "zip": "bundles/0.2.4.zip",
-  "checksum": "2dd618f5344be993ad569cf2b67c1464f06fdaab3a5ae87e698df7521bab2fc9",
-  "notes": "Bug fixes: steady step counting, safer updates, guild leave fix, and the 3D hero now works offline."
+  "version": "0.2.5",
+  "zip": "bundles/0.2.5.zip",
+  "checksum": "bfa0a4fe1e30f6e95c929bc8185bc4fdc94290c44d9d0ab6416211b73eb1f74a",
+  "notes": "Fixes heroes and shopkeepers not showing after 0.2.4. Keeps 0.2.4's step, update and guild fixes."
 }

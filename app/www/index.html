@@ -7,7 +7,8 @@
 <title>Ironbound Gym Quest</title>
 <script>/* The 3D library: the Android app carries its own copy in vendor/three (so the 3D hero works offline
    and the app starts fast); the Claude version loads the same version from the internet. */
-{const C=window.Capacitor,local=!!(C&&C.isNativePlatform&&C.isNativePlatform()),b=local?'vendor/three/':'https://cdn.jsdelivr.net/npm/three@0.169.0/';
+{const C=window.Capacitor,local=!!(C&&C.isNativePlatform&&C.isNativePlatform())||location.hostname==='localhost',b=local?'./vendor/three/':'https://cdn.jsdelivr.net/npm/three@0.169.0/';
+ /* import maps only accept addresses starting with ./ or / or https: — a bare 'vendor/...' is ignored and 3D never loads */
  const m=document.createElement('script');m.type='importmap';
  m.textContent=JSON.stringify({imports:{three:b+(local?'build/three.module.min.js':'build/three.module.js'),'three/addons/':b+'examples/jsm/'}});
  document.currentScript.after(m)}</script>
