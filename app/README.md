@@ -41,7 +41,16 @@ Updates come from a free GitHub Pages site. While building, `build.bat` asks onc
 
 Rarely, a change needs a new install (for example, a new phone permission). Claude will say so. Then run `build.bat` again **on the same computer** and install the new `Ironbound.apk` over the old one. An APK built on a different computer can't install over the old one.
 
+## Guild security
+
+The guild's online database is Firebase. Its security rules live in the Firebase console, not in this folder, so check them there once:
+
+1. Open https://console.firebase.google.com, pick the Ironbound project, then **Firestore Database → Rules**.
+2. If the rules say `allow read, write: if true;` or have a date in them (test mode), anyone could change or delete any player's card.
+3. Replace them with the contents of `firebase/firestore.rules` from this folder and press **Publish**.
+
+With those rules, each player can only change their own card, and only the guild leader can rename the guild or pass on leadership.
+
 ## Not in the app yet
 
-- **The guild** still lives in the Claude version. Bringing it to the app needs an online database, planned for a later version.
 - **iPhone** isn't supported yet.

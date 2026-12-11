@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="native.js"></script>
 <title>Ironbound Gym Quest</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script>/* The 3D library: the Android app carries its own copy in vendor/three (so the 3D hero works offline
+   and the app starts fast); the Claude version loads the same version from the internet. */
+{const C=window.Capacitor,local=!!(C&&C.isNativePlatform&&C.isNativePlatform()),b=local?'vendor/three/':'https://cdn.jsdelivr.net/npm/three@0.169.0/';
+ const m=document.createElement('script');m.type='importmap';
+ m.textContent=JSON.stringify({imports:{three:b+(local?'build/three.module.min.js':'build/three.module.js'),'three/addons/':b+'examples/jsm/'}});
+ document.currentScript.after(m)}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -583,11 +588,14 @@ function frontFig(G,p,cls){const [a,b]=p,e=G.eq;let s=`<path d="M93 101L90 183M1
 const lerpP=(a,b,k)=>a.map((v,i)=>typeof v==='number'?v+(b[i]-v)*k:v);
 function figMarkup(id,k,ghost){const G=GUIDE[id];if(!G)return'';const f=G.front?frontFig:sideFig;
   return `${G.ng?'':'<path d="M0 186H200" class="gl"/>'}${ghost?f(G,G.p[0],'ghost'):''}${f(G,lerpP(G.p[0],G.p[1],k))}`}
-let demoEls=[];const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function scanDemos(){demoEls=[...document.querySelectorAll('svg[data-demo]')];document.querySelectorAll('svg[data-still]').forEach(el=>{el.innerHTML=figMarkup(el.dataset.still,1,true)})}
-function loop(ts){const ph=(ts%2800)/2800,tri=ph<.5?ph*2:2-ph*2,c=Math.min(1,Math.max(0,(tri-.12)/.76)),k=RM?1:c*c*(3-2*c);
-  for(const el of demoEls)if(el.isConnected)el.innerHTML=figMarkup(el.dataset.demo,k,RM);requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+let demoEls=[],demoOn=false;const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* The demo figures animate only while one is on screen; with reduced motion they're drawn once, still. */
+function scanDemos(){demoEls=[...document.querySelectorAll('svg[data-demo]')];document.querySelectorAll('svg[data-still]').forEach(el=>{el.innerHTML=figMarkup(el.dataset.still,1,true)});
+  if(RM){demoEls.forEach(el=>{el.innerHTML=figMarkup(el.dataset.demo,1,true)});demoEls=[];return}
+  if(demoEls.length&&!demoOn){demoOn=true;requestAnimationFrame(loop)}}
+function loop(ts){demoEls=demoEls.filter(el=>el.isConnected);if(!demoEls.length){demoOn=false;return}
+  const ph=(ts%2800)/2800,tri=ph<.5?ph*2:2-ph*2,c=Math.min(1,Math.max(0,(tri-.12)/.76)),k=c*c*(3-2*c);
+  for(const el of demoEls)el.innerHTML=figMarkup(el.dataset.demo,k,false);requestAnimationFrame(loop)}
 const vbOf=id=>GUIDE[id]?.vb||'0 0 200 200';
 const ytLink=id=>`https://www.youtube.com/results?search_query=${encodeURIComponent(EX[id].n.replace(/ \(.*\)/,'')+' exercise proper form')}`;
 
@@ -695,8 +703,10 @@ function warmTxt(id,w){if(!EX[id].big||!(w>0))return'';const bar=U()==='kg'?20:4
   const out=[`${bar}\u00d710`];[[.5,5],[.7,3],[.85,1]].forEach(([p,r])=>{const x=roundW(w*p);if(x>bar&&!out.some(o=>o.startsWith(x+'\u00d7')))out.push(`${x}\u00d7${r}`)});return`Warm-up (don\u2019t log these): ${out.join(' \u00b7 ')} ${U()}`}
 
 /* ---------- guild: shared hero cards at guild/<id>, everything from other players validated ---------- */
-let G_state='wait',G_col=null,G_me=null,G_list=null,G_meta=null,G_isOwner=false,G_err='',G_ro=false,G_last='',G_pic='',G_t=null,G_w=Promise.resolve();
+let G_state='wait',G_unsub=null,G_col=null,G_me=null,G_list=null,G_meta=null,G_isOwner=false,G_err='',G_ro=false,G_last='',G_pic='',G_t=null,G_w=Promise.resolve();
 const GNEED=2,GDEF='The Ironbound Guild';
+/* Stop listening to the current guild, so an old guild's updates can't reach the screen after leaving or switching. */
+function guildStop(){const u=G_unsub;G_unsub=null;if(typeof u==='function')try{u()}catch(e){}}
 const isLeader=()=>G_isOwner||(!!G_me&&G_meta?.leader===G_me);
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const okHex=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:null;
@@ -755,7 +765,7 @@ async function nativeJoin(code,create){if(!GN)return;const g=GN.guild(code);
   catch(e){toast('Couldn\u2019t reach the guild right now. Try again in a moment.');return}
   S.guildCode=code;S.guild={on:true};save();G_list=null;G_meta=null;guildInit({collection:()=>GN.guild(code)},{isOwner:async()=>false},GN.uid);
   toast(create?`<b>Guild created.</b> Share the code ${code} with friends.`:'<b>You joined the guild.</b>')}
-function guildLeave(){if(S?.guild)S.guild.on=false;if(NATIVE&&S){G_last='';clearTimeout(G_t);const c=G_col,me=G_me;if(c&&me)c.doc(me).delete().catch(()=>{});S.guildCode=null;G_col=null;G_list=null;G_meta=null;G_state=GN?'code':'off';save();return}G_last='';clearTimeout(G_t);if(G_col&&G_me){const d=G_col.doc(G_me);G_w=G_w.then(()=>d.delete()).catch(()=>{})}if(S)save()}
+function guildLeave(){if(S?.guild)S.guild.on=false;if(NATIVE&&S){G_last='';clearTimeout(G_t);const c=G_col,me=G_me;guildStop();if(c&&me)c.doc(me).delete().catch(()=>{});S.guildCode=null;G_col=null;G_list=null;G_meta=null;G_state=GN?'code':'off';save();return}G_last='';clearTimeout(G_t);if(G_col&&G_me){const d=G_col.doc(G_me);G_w=G_w.then(()=>d.delete()).catch(()=>{})}if(S)save()}
 function guildRefresh(){if(tab==='guild'&&!creator&&S?.hero&&$('#modal').hidden)keep(render)}
 function makePic(){if(!portraitURL){G_pic='';return}const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.fillStyle='#163729';x.fillRect(0,0,96,96);x.drawImage(im,0,0,96,96);G_pic=c.toDataURL('image/jpeg',.82)}catch(e){G_pic=''}guildSoon()};im.src=portraitURL}
 function checkCheers(){if(!S?.hero||!S.guild?.on||!G_list||!G_me)return;const t=today(),got=S.cheered||(S.cheered={}),names=[];
@@ -763,11 +773,11 @@ function checkCheers(){if(!S?.hero||!S.guild?.on||!G_list||!G_me)return;const t=
   if(!names.length)return;for(const k of Object.keys(got))if(!k.endsWith('@'+t))delete got[k];
   const before=Object.keys(got).length-names.length,n=Math.max(0,Math.min(names.length,5-before));
   if(n)grant(10*n,0,esc(names.join(', '))+' cheered you on!');else save()}
-async function guildInit(db,user,id){try{G_col=db.collection('guild');G_me=id;G_state='on';G_isOwner=!!(await user.isOwner?.())}catch(e){G_col=null;G_state='off';guildRefresh();return}
-  const to=setTimeout(()=>{if(!G_list){G_err='The guild hall can’t be reached yet. Your own progress still saves.';guildRefresh()}},10000);
-  try{G_col.onSnapshot(snap=>{clearTimeout(to);if(!snap.metadata?.fromCache)G_err='';const L=[];G_meta=null;
+async function guildInit(db,user,id){guildStop();let col=null;try{col=G_col=db.collection('guild');G_me=id;G_state='on';const own=!!(await user.isOwner?.());if(G_col!==col)return;G_isOwner=own}catch(e){if(col&&G_col!==col)return;G_col=null;G_state='off';guildRefresh();return}
+  const to=setTimeout(()=>{if(G_col===col&&!G_list){G_err='The guild hall can’t be reached yet. Your own progress still saves.';guildRefresh()}},10000);
+  try{G_unsub=col.onSnapshot(snap=>{if(G_col!==col)return;clearTimeout(to);if(!snap.metadata?.fromCache)G_err='';const L=[];G_meta=null;
     for(const d of snap.docs){if(d.id==='_meta'){const m=d.data();G_meta={name:okStr(m?.name,32).trim(),leader:okStr(m?.leader,200)};continue}const m=cleanMember(d.id,d.data());if(m)L.push(m)}
-    G_list=L;checkCheers();guildRefresh()},e=>{clearTimeout(to);G_err='The guild hall can’t be reached right now. Your own progress still saves.';guildRefresh()})}catch(e){G_err='The guild hall can’t be reached right now.'}
+    G_list=L;checkCheers();guildRefresh()},e=>{if(G_col!==col)return;clearTimeout(to);G_err='The guild hall can’t be reached right now. Your own progress still saves.';guildRefresh()})}catch(e){G_err='The guild hall can’t be reached right now.'}
   makePic();guildPush();guildRefresh()}
 function seenTxt(d){if(!d)return'';const n=Math.round((parseD(today())-parseD(d))/864e5);return n<=0?'active today':n===1?'active yesterday':n>30?'away':'last seen '+fmtD(d)}
 function vGuild(){
@@ -854,6 +864,7 @@ function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.
   <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
 
 function vQuest(){
+  if(S.active&&!S.program?.[S.active.day]){S.active=null;$('#rest').hidden=true;save()}/* the plan changed under an unfinished quest */
   if(S.active)return vSession();
   const di=S.next%S.program.length,d0=S.program[di],home=S.where==='home',d=home?homeDay(d0):d0;const wc=weekProg()[weekKey(today())]||0;
   const order=qOrder(),sec={side:vSide(),boss:vBossCard(),main:vMain(),walk:vWalk()};return order.map((k,i)=>sec[k].replace('<!--MV-->',moveBtns(k,i,order.length))).join('')+vFoot()
@@ -1223,11 +1234,11 @@ function finish(){const a=S.active,done=a.ex.map(e=>({id:e.id,lo:e.lo,sets:e.set
   if(!done.length){modal('<h2>No sets logged</h2><p>Tick at least one set before completing the quest.</p><button class="btn" data-act="close">Back to the quest</button>');return}
   const prior=bests(S.logs),prs=[];let xp=100;const pm=petMult();
   done.forEach(e=>{e.sets.forEach(s=>xp+=(isY()?15:10)+(s.r>=e.lo?5:0));const m=Math.max(0,...e.sets.filter(s=>s.w>0).map(s=>e1(s.w,s.r)));if(prior[e.id]&&m>prior[e.id].e1){prs.push(e.id);xp+=50}});
-  xp=Math.round(xp*pm);const before=lvl(S.xp),dn=S.program[a.day].name;
+  xp=Math.round(xp*pm);const before=lvl(S.xp),dn=S.program[a.day]?.name||'Quest';
   S.logs.push({id:rid(),date:today(),day:dn,where:a.home?'home':'gym',ex:done.map(e=>({id:e.id,sets:e.sets})),xp,prs,gold:Math.round((25+done.reduce((a,e)=>a+e.sets.length,0)*(isY()?3:2)+prs.length*15)*(1+bonus('gold')/100))});S.xp+=xp;S.gold=(S.gold||0)+S.logs[S.logs.length-1].gold;S.next=a.day+1;S.active=null;
   const loot=checkAch(),after=lvl(S.xp),earned=[prs.length?'iron':'wood'];for(let l=before+1;l<=after;l++)earned.push(lvChest(l));loot.forEach(()=>earned.push('gilded'));
   if(checkWeekly())earned.push('iron');
-  S.chests.push(...earned);save();$('#rest').hidden=true;clearInterval(restT);render();
+  S.chests.push(...earned);S.logs[S.logs.length-1].ch=earned.slice();save();$('#rest').hidden=true;clearInterval(restT);render();
   const newPets=checkPets();if(newPets.length)save();pend3d='Jump_Full_Short';
   modal(`<p class="kick">Quest complete</p><h2>${QN[dn]||esc(dn)}</h2><div class="stage sm" style="margin:10px 0"><div class="h3d" data-h3d="cheer"></div><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div></div><div class="big">+${xp} XP</div><p style="margin:0;font-weight:800;color:var(--goldd)">${COIN} +${S.logs[S.logs.length-1].gold} gold</p>
    ${newPets.map(p=>`<p><b>New companion: the ${PETS[p].n}!</b><br><span class="small mute">Bring it along from the Hero tab.</span></p>`).join('')}
@@ -1249,8 +1260,8 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.dataset.act==='petname'&&S.pet){pd(S.pet).name=t.value.trim().slice(0,16);save();keep(render);return}
   if(t.id==='pickDay'){S.next=Number(t.value);save();render()}
   if(t.id==='chartEx'){S.chartEx=t.value;render()}
-  if(t.dataset.swap!==undefined&&t.value){const i=Number(t.dataset.swap),e=S.active.ex[i],sl=S.program[S.active.day].slots[i],ns=slot(t.value,S.hero.goal,S.hero.exp),g=sugg(t.value,ns.lo,ns.hi);if(S.active.home)sl.id=sl.id;
-    if(!S.active.home){sl.id=t.value;sl.lo=ns.lo;sl.hi=ns.hi}Object.assign(e,{id:t.value,lo:ns.lo,hi:ns.hi,sug:g,sets:e.sets.map(()=>({w:g.w,r:'',done:false}))});save();render()}});
+  if(t.dataset.swap!==undefined&&t.value){const i=Number(t.dataset.swap),e=S.active.ex[i],sl=S.program[S.active.day]?.slots?.[i],ns=slot(t.value,S.hero.goal,S.hero.exp),g=sugg(t.value,ns.lo,ns.hi);
+    if(!S.active.home&&sl){sl.id=t.value;sl.lo=ns.lo;sl.hi=ns.hi}Object.assign(e,{id:t.value,lo:ns.lo,hi:ns.hi,sug:g,sets:e.sets.map(()=>({w:g.w,r:'',done:false}))});save();render()}});
 
 const keep=fn=>{const y=scrollY;fn();scrollTo(0,y)};
 document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();return}
@@ -1287,7 +1298,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='abandonYes'){S.active=null;save();closeModal();$('#rest').hidden=true;render()}
   if(act==='rest30'){restEnd=Math.max(restEnd,Date.now())+30000;restLen+=30;clearInterval(restT);tick();restT=setInterval(tick,500)}
   if(act==='restskip'){clearInterval(restT);$('#rest').hidden=true}
-  if(act==='del'){if(b.dataset.sure){const l=S.logs.find(x=>x.id===b.dataset.id);if(l){S.xp=Math.max(0,S.xp-l.xp);S.logs=S.logs.filter(x=>x!==l);save();render()}}else{b.dataset.sure=1;b.textContent='Tap again to delete (removes its XP)'}}
+  if(act==='del'){if(b.dataset.sure){const l=S.logs.find(x=>x.id===b.dataset.id);if(l){S.xp=Math.max(0,S.xp-l.xp);S.gold=Math.max(0,(S.gold||0)-(Number(l.gold)||0));for(const t of l.ch||[]){const k=S.chests.lastIndexOf(t);if(k>=0)S.chests.splice(k,1)}S.logs=S.logs.filter(x=>x!==l);save();render()}}else{b.dataset.sure=1;b.textContent='Tap again to delete (removes its XP, gold and unopened chests)'}}
   /* loot */
   if(act==='stepconnect'){if(!window.IBNative?.connect)return;IBNative.connect().then(ok=>{if(!ok){toast('Ironbound needs permission to read steps. You can allow it in Health Connect.');return}
     S.stepSync=true;S.stepSince=today();save();keep(render);toast('<b>Steps connected.</b> Today\u2019s steps count from now on.');stepSync(true)}).catch(()=>toast('Health Connect isn\u2019t available on this phone.'));return}
@@ -1296,14 +1307,14 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='ibapply'){window.IBNative?.applyUpdate?.();return}
   if(act==='stepoff'){if(b.dataset.sure){S.stepSync=false;save();keep(render);toast('Step sync is off. You can log walks by hand again.')}else{b.dataset.sure=1;b.textContent='Tap again to turn off'}return}
   if(act==='skipdeload'){S.skipDeload=S.skipDeload||{};S.skipDeload[weekKey(today())]=1;save();keep(render);toast('Easy week skipped. It comes back at the end of your next campaign.');return}
-  if(act==='planUpgrade'){S.program=buildProgram(S.hero.goal,S.hero.days,S.hero.exp);S.planV=2;S.next=0;save();keep(render);toast('<b>New plan ready.</b> Your next quest is '+esc(QN[S.program[0].name]||S.program[0].name)+'.');return}
+  if(act==='planUpgrade'){S.program=buildProgram(S.hero.goal,S.hero.days,S.hero.exp);S.planV=2;S.next=0;S.active=null;$('#rest').hidden=true;save();keep(render);toast('<b>New plan ready.</b> Your next quest is '+esc(QN[S.program[0].name]||S.program[0].name)+'.');return}
   if(act==='walkunit'){S.walkUnit=b.dataset.v==='steps'?'steps':'min';save();keep(render);return}
   if(act==='walk'){let n=Number(b.dataset.v||0);if(!n){const raw=Number($('#walkN')?.value||0);n=S.walkUnit==='steps'?Math.round(raw/WALK.spm):Math.round(raw)}
     if(!(n>0)){toast(S.walkUnit==='steps'?'Enter your steps first.':'Enter how many minutes you walked.');return}n=Math.min(n,600);
     const d=today(),c=Math.max(0,Math.min(n,WALK.cap-walkCredit(d))),xp=c,gold=Math.floor((walkCredit(d)+c)/5)-Math.floor(walkCredit(d)/5),x0=S.xp,g0=S.gold||0;
     if(NATIVE&&S.stepSync)return;const before=(walkDays()[d]||0)>=WALK.min;S.walks=S.walks||[];const W={d,m:n,c,x:0,g:0};S.walks.push(W);if(S.pet){const P=pd(S.pet);P.fed=Math.max(P.fed||0,Date.now()-36e5*6)}
     const nowDay=(walkDays()[d]||0)>=WALK.min;if(c){grant(xp,gold,`Walked ${n} min${!before&&nowDay?' \u00b7 walk day!':''}`);W.x=S.xp-x0;W.g=(S.gold||0)-g0;save()}else{save();toast(`Logged ${n} min. Today\u2019s walking rewards are already maxed.`)}sideAuto();keep(render);return}
-  if(act==='walkundo'){const d=today(),i=(S.walks||[]).map(w=>w.d).lastIndexOf(d);if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
+  if(act==='walkundo'){const d=today(),W=S.walks||[];let i=W.length-1;while(i>=0&&!(W[i].d===d&&W[i].src!=='hc'))i--;if(i<0)return;const w=S.walks.splice(i,1)[0];S.xp=Math.max(0,S.xp-(w.x||0));S.gold=Math.max(0,(S.gold||0)-(w.g||0));save();keep(render);toast(`Removed ${w.m} min from today.`);return}
   if(act==='fs'){toggleFs();return}
   if(act==='autofs'){S.autoFs=!S.autoFs;save();settingsModal();if(S.autoFs&&!document.fullscreenElement)toggleFs();return}
   if(act==='bossreplay'){if(H3&&bossReplay)H3.hitBoss(...bossReplay);return}
@@ -1381,7 +1392,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
 addEventListener('hashchange',route);
 document.addEventListener('toggle',e=>{if(D&&e.target.matches&&e.target.matches('details.look2d'))D.open2d=e.target.open},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-if(S?.hero)profSync();route();guardBack();if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
+if(S?.hero)profSync();route();guardBack();window.__ibReady=1;dispatchEvent(new Event('ib-ready'));if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
 
 /* ---------- cloud save ---------- */
 (async()=>{if(!window.claude?.use){setSync('Saved on this device');G_state='off';guildRefresh();return}

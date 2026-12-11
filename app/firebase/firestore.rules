@@ -1,0 +1,33 @@
+rules_version = '2';
+// Suggested Firestore security rules for the Ironbound guild.
+// These are NOT applied automatically: paste them into the Firebase console
+// (Firestore Database > Rules) and press Publish. See app/README.md, "Guild security".
+//
+// Data: guilds/<code>/members/<player id> is each player's card.
+//       guilds/<code>/members/_meta holds the guild's name and leader.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /guilds/{code}/members/{member} {
+      // Anyone signed in to the app can see a guild whose code they know.
+      allow read: if request.auth != null;
+
+      // A player can only write or remove their own card.
+      allow create, update, delete: if request.auth != null
+        && member != '_meta'
+        && member == request.auth.uid;
+
+      // The guild's name and leader: whoever creates the guild becomes its leader,
+      // and only the current leader can rename it or hand leadership to someone else.
+      allow create: if request.auth != null
+        && member == '_meta'
+        && request.resource.data.leader == request.auth.uid;
+      allow update: if request.auth != null
+        && member == '_meta'
+        && resource.data.leader == request.auth.uid;
+    }
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

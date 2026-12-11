@@ -28,30 +28,46 @@
 
   // Steps per day for the last n days. Per day, take the biggest total among trusted sources
   // (the phone and a watch often record the same walk, so adding them would double count).
+  // Each day is read on its own, so a busy day can't use up a single read's sample limit and
+  // leave the other days short. If a day's read fails, that day falls back to Health Connect's
+  // own de-duplicated daily total.
   async function steps(n) {
-    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (n - 1));
-    const end = new Date();
     const days = {}, skipped = new Set();
-    let samples = null;
-    try {
-      const r = await Health.readSamples({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), limit: 10000 });
-      samples = (r && r.samples) || [];
-    } catch (e) { samples = null; }
-    if (samples && samples.length) {
-      const per = {};
-      for (const s of samples) {
-        const src = String(s.sourceId || s.sourceName || '');
-        if (!TRUSTED.test(src)) { skipped.add(s.sourceName || src || 'another app'); continue; }
-        const d = ymd(new Date(s.startDate));
-        per[d] = per[d] || {};
-        per[d][src] = (per[d][src] || 0) + (Number(s.value) || 0);
+    const now = new Date();
+    let failed = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      const from = new Date(now); from.setHours(0, 0, 0, 0); from.setDate(from.getDate() - i);
+      const to = new Date(from); to.setDate(to.getDate() + 1);
+      const end = to > now ? now : to;
+      const d = ymd(from);
+      let samples = null;
+      try {
+        const r = await Health.readSamples({ dataType: 'steps', startDate: from.toISOString(), endDate: end.toISOString(), limit: 10000 });
+        samples = (r && r.samples) || [];
+      } catch (e) { samples = null; }
+      if (samples) {
+        const per = {}, seen = new Set();
+        for (const s of samples) {
+          const src = String(s.sourceId || s.sourceName || '');
+          if (!TRUSTED.test(src)) { skipped.add(s.sourceName || src || 'another app'); continue; }
+          // Only count samples that start on this day, once each.
+          if (ymd(new Date(s.startDate)) !== d) continue;
+          const key = src + '|' + s.startDate + '|' + s.endDate + '|' + s.value;
+          if (seen.has(key)) continue; seen.add(key);
+          per[src] = (per[src] || 0) + (Number(s.value) || 0);
+        }
+        const vals = Object.values(per);
+        if (vals.length) days[d] = Math.max(...vals);
+      } else {
+        try {
+          const r = await Health.queryAggregated({ dataType: 'steps', startDate: from.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
+          const tot = ((r && r.samples) || []).reduce((t, s) => t + (Number(s.value) || 0), 0);
+          if (tot) days[d] = tot;
+        } catch (e) { failed++; }
       }
-      for (const d in per) days[d] = Math.max(...Object.values(per[d]));
-    } else if (samples === null) {
-      // Fall back to Health Connect's own de-duplicated daily totals.
-      const r = await Health.queryAggregated({ dataType: 'steps', startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' });
-      for (const s of (r && r.samples) || []) days[ymd(new Date(s.startDate))] = Number(s.value) || 0;
     }
+    // Nothing could be read at all: report it, so the game can say to check permissions.
+    if (failed === n) throw new Error('steps unreadable');
     return { days, skipped: skipped.size ? [...skipped].slice(0, 2).join(', ') : '' };
   }
 
@@ -93,10 +109,17 @@
   loadCfg();
   if (Updater) {
     // Tell the updater this version started fine (otherwise it rolls back to the last good one).
-    addEventListener('load', () => setTimeout(() => {
-      if (document.querySelector('#tabs a')) { try { Updater.notifyAppReady(); } catch (e) {} }
-      checkUpdate();
-    }, 1500));
+    // The game sends 'ib-ready' once its first screen has drawn. This doesn't wait for the page's
+    // 'load' event, which can take longer than the updater's 10-second limit on a slow connection
+    // (fonts and the 3D library come from the internet), and a version whose game script crashes
+    // before drawing never sends it, so it rolls back as it should.
+    let readyDone = false;
+    const ready = () => {
+      if (readyDone) return; readyDone = true;
+      try { Updater.notifyAppReady(); } catch (e) {}
+      setTimeout(() => checkUpdate(), 1500);
+    };
+    if (window.__ibReady) ready(); else addEventListener('ib-ready', ready, { once: true });
     if (App) App.addListener('resume', () => checkUpdate());
   }
 
