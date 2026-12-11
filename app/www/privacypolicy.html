@@ -1,9 +1,37 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ironbound privacy</title>
-<style>body{font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 18px;background:#16110f;color:#f4ecd6}h1{font-size:26px}a{color:#e0b44c}</style></head>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 18px;background:#16110f;color:#f4ecd6}h1{font-size:26px}h2{font-size:19px;margin-top:22px}a{color:#e0b44c}</style></head>
 <body><h1>Ironbound privacy</h1>
-<p><b>Steps.</b> If you connect step counting, Ironbound reads your daily step totals from Health Connect on this phone to award XP, gold and boss damage. It only reads steps. It never writes health data and never reads anything else.</p>
-<p><b>Where your data lives.</b> Your hero, workouts, walks and settings are saved on this phone only. Ironbound has no server and doesn't send your data anywhere. Copying a backup from Settings is the only way it leaves the phone, and only if you paste it somewhere.</p>
-<p><b>Internet.</b> The app downloads its fonts from Google Fonts when online. Nothing about you is sent with that request beyond what any web request includes.</p>
-<p><b>Turning it off.</b> Turn off step sync in the Travel log, or remove Ironbound's access in Health Connect at any time. Uninstalling the app deletes everything it saved.</p>
+<p>Last updated December 11, 2026.</p>
+
+<h2>What stays on your phone</h2>
+<p>Your hero, workouts, sets, weigh-ins, walks, gear and settings are saved on this phone. Unless you turn on online save, Ironbound doesn't send your workouts, weigh-ins or step totals anywhere.</p>
+
+<h2>Online save (only if you make an account)</h2>
+<p>If you make an account with an email and password, Ironbound keeps a copy of each hero's whole save (workouts, weigh-ins, walks and step-based progress, gear and settings) in Google Firebase, so you can bring the hero back on a new phone. Only you can read it, after signing in. Firebase stores your email address and handles your password; Ironbound never sees or keeps your password. Start over in Settings deletes the online copy of that hero.</p>
+
+<h2>Steps</h2>
+<p>If you connect step counting, Ironbound reads your daily step totals from Health Connect on this phone to award XP, gold and boss damage. It only reads steps. It never writes health data and never reads anything else. Your step totals stay on the phone, apart from the online save copy if you make an account.</p>
+
+<h2>The guild (only if you join one)</h2>
+<p>When you join or start a guild, Ironbound signs in to Google Firebase with an anonymous ID (no name, email or phone number) and shares a guild card with the other members of that guild. The card holds:</p>
+<ul>
+<li>your hero's name (for a young hero, only "Young" and the hero's class, unless a parent turns the name on),</li>
+<li>a small picture of your hero, its class, level, look and gear,</li>
+<li>how many quests you've done this week and in total, your streak, feats, pet, boss damage, minutes walked this week and the name and date of your last quest, the day you were last active,</li>
+<li>which guildmates you cheered today.</li>
+</ul>
+<p>Anyone who has your guild's code can see these cards. The guild leader can remove a player. When you leave a guild, your card is deleted from Firebase. Firebase is run by Google; see <a href="https://firebase.google.com/support/privacy">Firebase's privacy information</a>.</p>
+
+<h2>Updates</h2>
+<p>The app checks the Ironbound site on GitHub Pages for new versions when it opens and when you come back to it. That request carries no information about you beyond what any web request includes.</p>
+
+<h2>Internet</h2>
+<p>The app downloads its fonts from Google Fonts and, if you use the guild, Firebase's own code from Google, when online. Nothing about you is sent with those requests beyond what any web request includes.</p>
+
+<h2>Children</h2>
+<p>Young hero mode (ages 8 to 12) uses bodyweight moves only and asks for no weigh-ins. A young hero's name is hidden from the guild unless a parent agrees to show it. A young hero should only join a guild a parent knows.</p>
+
+<h2>Deleting your data</h2>
+<p>Leave the guild in the Guild tab to delete your guild card. Use Start over in Settings to delete your hero. Uninstalling the app deletes everything saved on the phone. To turn off step counting, use the Travel log or remove Ironbound's access in Health Connect.</p>
 </body></html>

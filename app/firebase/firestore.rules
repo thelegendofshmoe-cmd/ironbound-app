@@ -1,29 +1,63 @@
 rules_version = '2';
-// Suggested Firestore security rules for the Ironbound guild.
+// Firestore security rules for the Ironbound guild.
 // These are NOT applied automatically: paste them into the Firebase console
 // (Firestore Database > Rules) and press Publish. See app/README.md, "Guild security".
 //
-// Data: guilds/<code>/members/<player id> is each player's card.
-//       guilds/<code>/members/_meta holds the guild's name and leader.
+// Data: users/<account id>/heroes/<hero id> is one hero's online save.
+//       guilds/<code>/members/<player id> is each player's card.
+//       guilds/<code>/members/_meta holds the guild's name, its leader and the players the leader removed.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /guilds/{code}/members/{member} {
+      function meta() {
+        return get(/databases/$(database)/documents/guilds/$(code)/members/_meta);
+      }
+      function isLeader() {
+        return exists(/databases/$(database)/documents/guilds/$(code)/members/_meta)
+          && meta().data.leader == request.auth.uid;
+      }
+      function removed() {
+        return exists(/databases/$(database)/documents/guilds/$(code)/members/_meta)
+          && request.auth.uid in meta().data.get('banned', []);
+      }
+      // A card is small: the portrait is a 96x96 picture, everything else is short text and numbers.
+      function smallCard() {
+        return request.resource.data.size() < 60
+          && (!('pic' in request.resource.data) || request.resource.data.pic == null
+              || request.resource.data.pic.size() < 40000);
+      }
+
       // Anyone signed in to the app can see a guild whose code they know.
+      // (A removed player can still read, so their app can tell them they were removed.)
       allow read: if request.auth != null;
 
-      // A player can only write or remove their own card.
-      allow create, update, delete: if request.auth != null
+      // A player can only write their own card, and not after the leader removed them.
+      allow create, update: if request.auth != null
         && member != '_meta'
-        && member == request.auth.uid;
+        && member == request.auth.uid
+        && !removed()
+        && smallCard();
 
-      // The guild's name and leader: whoever creates the guild becomes its leader,
-      // and only the current leader can rename it or hand leadership to someone else.
+      // A player can delete their own card, and the leader can delete anyone's card.
+      allow delete: if request.auth != null
+        && member != '_meta'
+        && (member == request.auth.uid || isLeader());
+
+      // The guild's name, leader and removed list: whoever creates the guild becomes its leader,
+      // and only the current leader can rename it, hand leadership on or remove players.
       allow create: if request.auth != null
         && member == '_meta'
         && request.resource.data.leader == request.auth.uid;
       allow update: if request.auth != null
         && member == '_meta'
-        && resource.data.leader == request.auth.uid;
+        && resource.data.leader == request.auth.uid
+        && request.resource.data.get('banned', []).size() <= 200;
+    }
+    // Online save: each account can read and write only its own heroes. Anonymous accounts can't
+    // (they'd be lost with the phone anyway). Firestore itself caps each save at 1 MB.
+    match /users/{uid}/heroes/{hero} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
     // Everything else is closed.
     match /{document=**} {

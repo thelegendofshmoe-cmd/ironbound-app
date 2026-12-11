@@ -1,21 +1,64 @@
-// Ironbound guild for the Android app: Firebase (anonymous sign-in + Firestore).
-// Shape matches what the game's guild code already uses in the Claude version:
-//   collection.doc(id).set/get/delete, collection.onSnapshot(next, error)
-// Data lives at guilds/<code>/members/<player id>; guilds/<code>/members/_meta holds the name and leader.
+// Ironbound online features for the Android app: Firebase (sign-in + Firestore).
+// Guild: guilds/<code>/members/<player id>; guilds/<code>/members/_meta holds the name, leader and removed players.
+// Online save: users/<account id>/heroes/<hero id> holds one hero's whole save, readable only by that account.
+// Every phone starts with an anonymous account. Creating an account with an email and password keeps the
+// same account id (so guild cards and leadership carry over); signing in on another phone switches to it.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, EmailAuthProvider, linkWithCredential,
+  signInWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// Plain-words messages for the sign-in errors people actually hit.
+function why(e) {
+  const c = String((e && e.code) || '');
+  if (c.includes('email-already-in-use') || c.includes('credential-already-in-use')) return 'That email already has an account. Use "I already have an account" instead.';
+  if (c.includes('invalid-email')) return 'That email doesn’t look right.';
+  if (c.includes('weak-password')) return 'Use a password of at least 8 characters.';
+  if (c.includes('wrong-password') || c.includes('invalid-credential') || c.includes('user-not-found') || c.includes('invalid-login')) return 'That email and password don’t match an account.';
+  if (c.includes('too-many-requests')) return 'Too many tries. Wait a few minutes and try again.';
+  if (c.includes('network')) return 'No internet connection right now.';
+  if (c.includes('operation-not-allowed')) return 'Email accounts aren’t switched on for this app yet.';
+  return 'That didn’t work. Try again in a moment.';
+}
 
 export async function connect(cfg) {
   const app = initializeApp(cfg);
   const auth = getAuth(app);
-  const uid = await new Promise((resolve, reject) => {
-    const off = onAuthStateChanged(auth, u => { if (u) { off(); resolve(u.uid); } });
-    signInAnonymously(auth).catch(e => { off(); reject(e); });
+  await new Promise((resolve, reject) => {
+    const off = onAuthStateChanged(auth, u => {
+      if (u) { off(); resolve(); }
+      else signInAnonymously(auth).catch(e => { off(); reject(e); });
+    });
   });
   const fs = getFirestore(app);
-  return {
-    uid,
+  const me = () => auth.currentUser;
+  const heroes = () => collection(fs, 'users', me().uid, 'heroes');
+  const api = {
+    get uid() { return me().uid; },
+    account() { const u = me(); return { id: u.uid, email: u.isAnonymous ? '' : (u.email || ''), anon: u.isAnonymous }; },
+    // Turn this phone's anonymous account into an email account: same account id, nothing is lost.
+    async create(email, password) {
+      try { await linkWithCredential(me(), EmailAuthProvider.credential(email, password)); await me().getIdToken(true); return { ok: true }; }
+      catch (e) { return { ok: false, msg: why(e) }; }
+    },
+    // Sign in to an account made on another phone. The account id changes to that account's.
+    async signIn(email, password) {
+      try { await signInWithEmailAndPassword(auth, email, password); return { ok: true }; }
+      catch (e) { return { ok: false, msg: why(e) }; }
+    },
+    async reset(email) {
+      try { await sendPasswordResetEmail(auth, email); return { ok: true }; }
+      catch (e) { return { ok: false, msg: why(e) }; }
+    },
+    // Online save, one document per hero. Only for an email account: an anonymous one is lost with the phone.
+    async saveHero(id, body) { if (me().isAnonymous) return false; await setDoc(doc(heroes(), id), body); return true; },
+    async loadHero(id) { if (me().isAnonymous) return null; const s = await getDoc(doc(heroes(), id)); return s.exists() ? s.data() : null; },
+    async listHeroes() {
+      if (me().isAnonymous) return [];
+      const q = await getDocs(heroes());
+      return q.docs.map(d => ({ id: d.id, ...d.data() }));
+    },
+    async removeHero(id) { if (!me().isAnonymous) await deleteDoc(doc(heroes(), id)); },
     guild(code) {
       const base = collection(fs, 'guilds', code, 'members');
       return {
@@ -30,4 +73,5 @@ export async function connect(cfg) {
       };
     }
   };
+  return api;
 }

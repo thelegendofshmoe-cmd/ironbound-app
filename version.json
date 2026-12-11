@@ -1,6 +1,6 @@
 {
-  "version": "0.2.6",
-  "zip": "bundles/0.2.6.zip",
-  "checksum": "0d1c238e3ed09167ef0a12c8ed45d1d2a6ebd043ca195cf2279637e5c44ee4b4",
-  "notes": "New character creator: your hero stays in view while you pick a tab (Name, Class, Look, Colors, Training). Fixes the preview not showing when making a brand-new hero."
+  "version": "0.2.7",
+  "zip": "bundles/0.2.7.zip",
+  "checksum": "25f18c0b435bc8ad362fadd20785c2977e1115125fa98ab1cacaae728f2d0437",
+  "notes": "Online save with an account, backup machines when a station is taken, a tuned plan with rotating conditioning finishers, guild leaders can remove players, and fairer records."
 }
