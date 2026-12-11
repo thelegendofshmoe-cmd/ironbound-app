@@ -1,6 +1,6 @@
 {
-  "version": "0.2.5",
-  "zip": "bundles/0.2.5.zip",
-  "checksum": "bfa0a4fe1e30f6e95c929bc8185bc4fdc94290c44d9d0ab6416211b73eb1f74a",
-  "notes": "Fixes heroes and shopkeepers not showing after 0.2.4. Keeps 0.2.4's step, update and guild fixes."
+  "version": "0.2.6",
+  "zip": "bundles/0.2.6.zip",
+  "checksum": "0d1c238e3ed09167ef0a12c8ed45d1d2a6ebd043ca195cf2279637e5c44ee4b4",
+  "notes": "New character creator: your hero stays in view while you pick a tab (Name, Class, Look, Colors, Training). Fixes the preview not showing when making a brand-new hero."
 }

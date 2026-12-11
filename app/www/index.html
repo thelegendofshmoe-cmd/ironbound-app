@@ -222,7 +222,18 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .wbars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.wbars i{display:block;width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--line)}
 .wbars i.on{background:#6fae7b}.wbars span{font-size:12px;color:var(--mute)}.lnkbtn{background:none;border:0;padding:0;min-height:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer}
 </style>
-<style>.heroes .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.heroes .hrow>div{display:flex;flex-direction:column}.side .dayp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.side .dayp span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}.side .dayp span.on{background:#2f5a3a;color:#e6f5c8}.side .chain{background:var(--bg);border-radius:12px;padding:8px 10px;margin:0 0 6px}.side .chain .pips{margin:4px 0 0}.side .up{color:#6fae7b}</style>
+<style>.cr2 .cpin{display:flex;flex-direction:column;gap:10px}.ctabs{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.ctabs button{flex:1 0 auto;min-height:38px;padding:0 12px;border:0;background:none;border-radius:10px;font-weight:700;font-size:14px;color:var(--mute)}.ctabs button.on{background:var(--pine);color:#f4ecd6}
+.cparts{display:flex;gap:6px;flex-wrap:nowrap;margin-bottom:12px}.cparts .chipb{display:inline-flex;align-items:center;gap:6px;padding:0 12px}.cparts .sw{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
+.cdyes{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between;gap:10px 0}.cdyes .dye{width:44px;height:44px}
+.cdesc{margin:10px 0 0}@media(min-width:721px){.cdesc{display:none}}
+.cpanel{padding:14px 2px 6px}.cpanel .ctip{margin:0 0 10px}.cpanel h3{margin:14px 0 6px}.cr2 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cbar{display:flex;justify-content:space-between;gap:10px;align-items:center;position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 28%);z-index:4}.cbar .btn{flex:1;max-width:320px;margin-left:auto}
+.cr2 .minicls{grid-template-columns:repeat(3,minmax(0,1fr))}.cr2 .minicls button{padding:8px 4px}.cr2 .minicls svg{width:30px;height:30px}.cr2 .minicls .mute{font-size:12px}
+@media(min-width:721px){.cr2{grid-template-areas:"pin panel" "pin bar";grid-template-rows:auto 1fr}.cr2 .cpin{grid-area:pin;position:sticky;top:12px}.cr2 .cpanel{grid-area:panel;padding-top:0}.cr2 .cbar{grid-area:bar;align-self:start}}
+@media(max-width:720px){.cr2 .minicls .mute{display:none}.cr2 .ctip{display:none}.cr2 .minicls button{padding:8px 2px}.cr2{display:block}.cr2 .cpin{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin:0 -2px}.cr2 .h3d,.cr2 .ph{height:min(36vh,300px)!important}
+  .cr2 .stage .plate{padding:6px 10px;font-size:15px}.cr2 .cpanel{min-height:30vh}}
+.heroes .hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.heroes .hrow>div{display:flex;flex-direction:column}.side .dayp{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0}.side .dayp span{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}.side .dayp span.on{background:#2f5a3a;color:#e6f5c8}.side .chain{background:var(--bg);border-radius:12px;padding:8px 10px;margin:0 0 6px}.side .chain .pips{margin:4px 0 0}.side .up{color:#6fae7b}</style>
 <div id="toast" hidden></div>
 <main class="wrap" id="view"><p class="mute">Opening the guild ledger…</p></main>
 
@@ -837,33 +848,41 @@ function render(){ros.forEach(r=>r.disconnect());ros=[];applyTheme();const tabs=
   $('#view').innerHTML=tab==='hero'?vHero():tab==='town'?vTown():tab==='guild'?vGuild():tab==='chronicle'?vChron():vQuest();
   if(tab==='chronicle')drawCharts();scanDemos();mount3D()}
 
-function startCreator(mode,quiet){creator=mode;const h=S?.hero;
+function startCreator(mode,quiet){creator=mode;ctab=mode==='new'?'name':'model';const h=S?.hero;
   D=h&&mode==='look'?{name:h.name,cls:h.cls,model:h.model||DEFM[h.cls],dye:{...(h.dye||{})},shave:!!h.shave,look:{...h.look}}:{name:'',cls:'warrior',model:'Barbarian',look:{race:'human',skin:1,hair:1,hc:1,beard:0,eye:0},goal:'muscle',days:3,exp:'new',units:'lb'};
   if(!quiet){render();scrollTo(0,0)}}
-function vCreator(){const lk=D.look,R=RACES[lk.race],nw=creator==='new',G=nw||D.cls!==S.hero.cls?kitGear(D.cls):eqGear();
-  const arr=(k,label,val,sw)=>`<div class="arr"><button class="ghost" data-act="cyc" data-k="${k}" data-d="-1" aria-label="Previous ${label}">‹</button><span>${label}<b>${sw?`<i class="sw" style="background:${sw}"></i>`:''}${val}</b></span><button class="ghost" data-act="cyc" data-k="${k}" data-d="1" aria-label="Next ${label}">›</button></div>`;
-  const ch=(k,v,l)=>`<button class="chipb ${D[k]===v?'on':''}" data-act="dset" data-k="${k}" data-v="${v}">${l}</button>`;
-  return `<section class="creator"><div class="stage"><div class="h3d" data-h3d="creator"></div><span class="hint3d">Drag to turn</span><div class="ph">${H3fail?"3D couldn\u2019t load on this device":"Summoning your hero\u2026"}</div><p class="plate">${esc(D.name||'Your hero')}<span>${esc(MODELS[D.model])} · ${CLS[D.cls].n}</span></p></div>
-  <div><h1>${nw?'Create your hero':'Barber & armory'}</h1>
-  <label class="f">Name<input id="cName" maxlength="24" value="${esc(D.name)}" placeholder="What the guild calls you"></label>
-  <h3>Class</h3><p class="small mute" style="margin-top:0">Class sets your crest, starting gear and the weapons chests favour. Your gym goal is separate${nw?', just below':' and lives in Settings'}.</p>
-  <div class="minicls">${Object.entries(CLS).map(([k,c])=>`<button class="${D.cls===k?'on':''}" data-act="pcls" data-v="${k}">${crest(k)}<b>${c.n}</b><span class="mute">${c.d}</span></button>`).join('')}</div>
-  <h3>Hero model</h3><p class="small mute" style="margin-top:0">Your 3D hero. Helmets and capes appear when you equip head and back gear.</p>
-  <div class="models">${Object.entries(MODELS).map(([k,n])=>`<button class="chipb ${D.model===k?'on':''}" data-act="pmodel" data-v="${k}">${n}</button>`).join('')}</div>
-  <h3>Colors</h3><p class="small mute" style="margin-top:0">Dye your outfit. The first swatch keeps the original.</p>
-  ${[['cloak',D.model==='Barbarian'||D.model==='Rogue_Hooded'?'':'Cloak & scarf'],['main','Main outfit'],['trim','Trim & leather']].filter(x=>x[1]).map(([k,l])=>`<div class="dyes"><span>${l}</span>${DYES.map(c=>`<button class="dye ${((D.dye||{})[k]||null)===c?'on':''}" data-act="dye" data-k="${k}" data-v="${c||''}" style="background:${c||'conic-gradient(#c0392b,#2f4fa8,#2f7a3a,#d9a441,#c0392b)'}" aria-label="${c||'Original'} ${l}"></button>`).join('')}</div>`).join('')}
-  ${BEARDED.includes(D.model)?`<h3>Facial hair</h3><div class="chips"><button class="chipb ${D.shave?'':'on'}" data-act="shave" data-v="0">Beard</button><button class="chipb ${D.shave?'on':''}" data-act="shave" data-v="1">Clean-shaven</button></div><p class="small mute">Experimental \u2014 tell me if it leaves a gap.</p>`:''}
-  ${nw?`<h3>Who\u2019s training?</h3><div class="chips"><button class="chipb ${D.youth?'':'on'}" data-act="dyouth" data-v="0">Adult</button><button class="chipb ${D.youth?'on':''}" data-act="dyouth" data-v="1">Young hero (ages 8\u201312)</button></div>
+let ctab='name',cdye='main';
+const CTABS=nw=>[['name','Name'],['cls','Class'],['model','Look'],['dye','Colors'],...(nw?[['train','Training']]:[])];
+function vCreator(){const nw=creator==='new',tabs=CTABS(nw);if(!tabs.some(t=>t[0]===ctab))ctab=tabs[0][0];
+  const ch=(k,v,l)=>`<button class="chipb ${D[k]===v?'on':''}" data-act="dset" data-k="${k}" data-v="${v}">${l}</button>`,ti=tabs.findIndex(t=>t[0]===ctab);
+  const P={
+  name:`<label class="f">Name<input id="cName" maxlength="24" value="${esc(D.name)}" placeholder="What the guild calls you"></label>
+    <p class="small mute">Pick a name, then work through the tabs above. Your hero updates as you go.</p>
+    ${nw?'<p class="small mute" style="margin-top:14px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}${nw&&NEWPID&&S?.hero?`<p class="small mute">Changed your mind? <button class="lnkbtn" data-act="cancelNew">Back to ${esc(S.hero.name)}</button></p>`:''}${nw&&NATIVE&&window.IBNative?.updateStatus?`<p class="small mute">App version ${esc(IBNative.updateStatus().version)} · <button class="lnkbtn" data-act="ibcheck">Check for updates</button></p>`:''}`,
+  cls:`<p class="small mute ctip">Class sets your crest, starting gear and the weapons chests favour.</p>
+    <div class="minicls">${Object.entries(CLS).map(([k,c])=>`<button class="${D.cls===k?'on':''}" data-act="pcls" data-v="${k}">${crest(k)}<b>${c.n}</b><span class="mute">${c.d}</span></button>`).join('')}</div><p class="small mute cdesc"><b>${CLS[D.cls].n}:</b> ${CLS[D.cls].d}</p>`,
+  model:`<p class="small mute ctip">Helmets and capes appear when you equip head and back gear.</p>
+    <div class="models">${Object.entries(MODELS).map(([k,n])=>`<button class="chipb ${D.model===k?'on':''}" data-act="pmodel" data-v="${k}">${n}</button>`).join('')}</div>
+    ${BEARDED.includes(D.model)?`<h3>Facial hair</h3><div class="chips"><button class="chipb ${D.shave?'':'on'}" data-act="shave" data-v="0">Beard</button><button class="chipb ${D.shave?'on':''}" data-act="shave" data-v="1">Clean-shaven</button></div>`:''}`,
+  dye:(()=>{const parts=[['main','Outfit'],['cloak',D.model==='Barbarian'||D.model==='Rogue_Hooded'?'':'Cloak'],['trim','Trim']].filter(x=>x[1]);if(!parts.some(x=>x[0]===cdye))cdye=parts[0][0];
+    const cur=(D.dye||{})[cdye]||null;return `<div class="cparts">${parts.map(([k,l])=>`<button class="chipb ${k===cdye?'on':''}" data-act="cdye" data-v="${k}"><i class="sw" style="background:${(D.dye||{})[k]||'conic-gradient(#c0392b,#2f4fa8,#2f7a3a,#d9a441,#c0392b)'}"></i>${l}</button>`).join('')}</div>
+    <div class="dyes cdyes">${DYES.map(c=>`<button class="dye ${cur===c?'on':''}" data-act="dye" data-k="${cdye}" data-v="${c||''}" style="background:${c||'conic-gradient(#c0392b,#2f4fa8,#2f7a3a,#d9a441,#c0392b)'}" aria-label="${c||'Original color'}"></button>`).join('')}</div>
+    <p class="small mute">Pick a part, then a color. The rainbow swatch puts back the original.</p>`})(),
+  train:`<h3 style="margin-top:0">Who’s training?</h3><div class="chips"><button class="chipb ${D.youth?'':'on'}" data-act="dyouth" data-v="0">Adult</button><button class="chipb ${D.youth?'on':''}" data-act="dyouth" data-v="1">Young hero (ages 8–12)</button></div>
   ${D.youth?`<p class="small mute">Young heroes train with their own body and play: no weights, no weigh-ins. Quests are short, fun, and built to get to an hour of moving a day.</p>
   <h3>What do you want to get better at?</h3><div class="goals">${Object.entries(YGOALS).map(([k,g])=>`<button class="goal ${D.goal===k?'on':''}" data-act="dset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
   <h3>Quest days each week</h3><div class="chips">${[3,4,5].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">Other days still count: side quests, walks and playing outside.</p>`
-  :`<h3>Training goal</h3><p class="small mute" style="margin-top:0">What you want from the gym. Change it any time in Settings.</p><div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button class="goal ${D.goal===k?'on':''}" data-act="dset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
+  :`<h3>Training goal</h3><div class="goals">${Object.entries(GOALS).map(([k,g])=>`<button class="goal ${D.goal===k?'on':''}" data-act="dset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
   <h3>Days you can train each week</h3><div class="chips">${[2,3,4,5,6].map(d=>ch('days',d,d+' days')).join('')}</div><p class="small mute">2–3 days: full-body · 4 days: upper/lower · 5–6 days: push/pull/legs</p>
   <h3>Lifting experience</h3><div class="chips">${ch('exp','new','New or returning')}${ch('exp','some','6+ months consistent')}</div>
-  <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`}`:''}
-  <div class="row" style="margin-top:24px"><button class="btn gold" data-act="createGo">${nw?'Enter the world':'Save changes'}</button>${nw?'':'<button class="ghost" data-act="cancelCreate">Cancel</button>'}</div>${nw?'<p class="small mute" style="margin-top:18px">Already have a hero? <button class="lnkbtn" data-act="restoreHero">Restore from a backup</button></p>':''}${nw&&NEWPID&&S?.hero?`<p class="small mute">Changed your mind? <button class="lnkbtn" data-act="cancelNew">Back to ${esc(S.hero.name)}</button></p>`:''}${nw&&NATIVE&&window.IBNative?.updateStatus?`<p class="small mute">App version ${esc(IBNative.updateStatus().version)} · <button class="lnkbtn" data-act="ibcheck">Check for updates</button></p>`:''}
-  <p id="cErr" class="small" style="color:var(--red)"></p></div></section>`}
-
+  <h3>Units</h3><div class="chips">${ch('units','lb','Pounds (lb)')}${ch('units','kg','Kilograms (kg)')}</div>`}`};
+  const last=ti===tabs.length-1;
+  const bar=nw?`${ti>0?`<button class="ghost" data-act="ctab" data-v="${tabs[ti-1][0]}">‹ Back</button>`:'<span></span>'}${last?'<button class="btn gold" data-act="createGo">Enter the world</button>':`<button class="btn gold" data-act="ctab" data-v="${tabs[ti+1][0]}">Next: ${tabs[ti+1][1]} ›</button>`}`
+    :`<button class="ghost" data-act="cancelCreate">Cancel</button><button class="btn gold" data-act="createGo">Save changes</button>`;
+  return `<section class="creator cr2"><div class="cpin"><div class="stage"><div class="h3d" data-h3d="creator"></div><span class="hint3d">Drag to turn</span><div class="ph">${H3fail?"3D couldn’t load on this device":"Summoning your hero…"}</div><p class="plate">${esc(D.name||'Your hero')}<span>${esc(MODELS[D.model])} · ${CLS[D.cls].n}</span></p></div>
+  <div class="ctabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===ctab}" class="${k===ctab?'on':''}" data-act="ctab" data-v="${k}">${l}</button>`).join('')}</div></div>
+  <div class="cpanel"><h1 class="sr">${nw?'Create your hero':'Barber & armory'}</h1>${P[ctab]}<p id="cErr" class="small" style="color:var(--red)"></p></div>
+  <div class="cbar">${bar}</div></section>`}
 function vQuest(){
   if(S.active&&!S.program?.[S.active.day]){S.active=null;$('#rest').hidden=true;save()}/* the plan changed under an unfinished quest */
   if(S.active)return vSession();
@@ -1174,7 +1193,7 @@ function spec3D(h){const k=h.dataset.h3d;let G,model,pet;
   if(k==='creator'){G=creator==='new'||D.cls!==S.hero.cls?kitGear(D.cls):eqGear();model=D.model;var dye=D.dye,shave=D.shave;pet=creator==='new'?(D.cls==='ranger'?'wolf':null):S.pet}
   else{G=eqGear();if(k==='try'){const it=S.inv.find(i=>i.id===h.dataset.id);if(it){G={...G,[it.slot]:it};if(it.slot==='ring'||it.slot==='neck')var show={art:it.art,c:it.c,t:it.t,r:it.r}}}model=S.hero.model||DEFM[S.hero.cls];pet=S.pet}
   const best=Object.values(G).map(i=>i.r).sort((a,b)=>RORD.indexOf(a)-RORD.indexOf(b))[0],w=i=>i?{art:i.art,r:i.r,t:i.t}:null;
-  return{model,head:!!G.head,cape:!!G.cape,weapon:w(G.weapon),offhand:w(G.offhand),dye:typeof dye!=='undefined'?dye:(S.hero?.dye||{}),shave:typeof shave!=='undefined'?!!shave:!!S.hero?.shave,pet:pet||null,aura:['rare','epic','legendary'].includes(best)?TRIM[best]:null,portrait:k==='hero',showItem:typeof show!=='undefined'?show:null}}
+  return{model,head:!!G.head,cape:!!G.cape,weapon:w(G.weapon),offhand:w(G.offhand),dye:typeof dye!=='undefined'?dye:(S?.hero?.dye||{}),shave:typeof shave!=='undefined'?!!shave:!!S?.hero?.shave,pet:pet||null,aura:['rare','epic','legendary'].includes(best)?TRIM[best]:null,portrait:k==='hero',showItem:typeof show!=='undefined'?show:null}}
 function mount3D(){if(!H3)return;const m=$('#modal'),host=(!m.hidden&&m.querySelector('[data-h3d]'))||(m.hidden?$('#view [data-h3d]'):null);
   if(!host){H3.unmount();return}const a=pend3d;pend3d=null;try{H3.mount(host,spec3D(host),a)}catch(e){console.warn(e)}}
 
@@ -1269,6 +1288,8 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
   /* creator */
   if(act==='race'){D.look.race=v;D.look.skin=Math.min(D.look.skin,RACES[v].skins.length-1);if(v==='dwarf'&&D.look.beard===0)D.look.beard=3;keep(render)}
+  if(act==='cdye'){cdye=v;keep(render);return}
+  if(act==='ctab'){const n=$('#cName');if(n)D.name=n.value;ctab=v;render();const p=$('.cpanel');if(p)p.scrollTop=0;if(innerWidth<=720)scrollTo(0,0);return}
   if(act==='pcls'){D.cls=v;D.model=DEFM[v];pend3d='Spawn_Ground';keep(render)}
   if(act==='dye'){D.dye={...(D.dye||{}),[b.dataset.k]:v||null};keep(render)}
   if(act==='shave'){D.shave=v==='1';keep(render)}
@@ -1277,7 +1298,7 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if(act==='rand'){const r=pick(Object.keys(RACES));D.look={race:r,skin:Math.floor(Math.random()*6),hair:Math.floor(Math.random()*HAIR.length),hc:Math.floor(Math.random()*HC.length),beard:Math.floor(Math.random()*BEARD.length),eye:Math.floor(Math.random()*EYE.length)};keep(render)}
   if(act==='dyouth'){D.youth=v==='1';D.goal=D.youth?'yplay':'muscle';D.days=3;D.exp='new';keep(render);return}
   if(act==='dset'){D[b.dataset.k]=b.dataset.k==='days'?Number(v):v;keep(render)}
-  if(act==='createGo'){const name=(D.name||'').trim();if(!name){$('#cErr').textContent='Give your hero a name.';$('#cName').focus();return}
+  if(act==='createGo'){const nI=$('#cName');if(nI)D.name=nI.value;const name=(D.name||'').trim();if(!name){ctab='name';render();$('#cErr').textContent='Give your hero a name.';$('#cName').focus();return}
     if(creator==='new'){portraitURL=null;try{localStorage.removeItem('ironbound-portrait')}catch(e){}S={v:2,xp:0,logs:[],weights:[],ach:{},next:0,inv:[],gear:{},chests:['wood'],weekChest:{},kit:1,gold:0,bounty:{},shop:{},side:[],tavern:{},treats:1,feasts:0,petData:{},boss:{},reroll:{},recovery:false,theme:S?.theme,mode:S?.mode,
       hero:{name,cls:D.cls,model:D.model,dye:D.dye||{},shave:!!D.shave,look:D.look,goal:D.goal,days:D.days,exp:D.exp,units:D.units,youth:!!D.youth},pets:{},pet:null};S.program=buildProgram(D.goal,D.days,D.exp);S.planV=2;S.block=weekKey(today());giveKit(D.cls,true);if(D.cls==='ranger'){S.pets.wolf=today();S.pet='wolf'}
       if(NEWPID){S.pid=NEWPID;NEWPID=null;creator=null;D=null;save();location.hash='#hero';location.reload();return}creator=null;D=null;save();location.hash='#hero';route();
