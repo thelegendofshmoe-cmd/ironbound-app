@@ -308,7 +308,11 @@ ropes:{n:'Battle Ropes (seconds)',t:'cond',bw:1,inc:0,sl:[5,20,30],rs:40},sled:{
 hknee:{n:'Hanging Knee Raise',t:'core',bw:1,inc:0,sl:[3,8,15]},t2b:{n:'Toes to Bar',t:'core',bw:1,inc:0,sl:[3,6,12]},
 lplank:{n:'Long-Lever Plank (seconds)',t:'core',bw:1,inc:0,sl:[3,20,40]},abwheel:{n:'Ab Wheel Rollout (kneeling)',t:'core',bw:1,inc:0,sl:[3,6,12]},
 pallof:{n:'Pallof Press (each side)',t:'core',inc:5,sl:[3,10,15]},suitcase:{n:'Suitcase Carry (steps each side)',t:'core',inc:10,sl:[3,20,30]},
-sideplank:{n:'Side Plank (seconds each side)',t:'core',bw:1,inc:0,sl:[3,20,45]},hsideplank:{n:'Side Plank (seconds each side)',t:'core',bw:1,inc:0,home:1,sl:[3,20,45]}};
+sideplank:{n:'Side Plank (seconds each side)',t:'core',bw:1,inc:0,sl:[3,20,45]},hsideplank:{n:'Side Plank (seconds each side)',t:'core',bw:1,inc:0,home:1,sl:[3,20,45]},
+hlplank:{n:'Long-Lever Plank (seconds)',t:'core',bw:1,inc:0,home:1,sl:[3,20,40]},hbodysaw:{n:'Plank Body Saw',t:'core',bw:1,inc:0,home:1,sl:[3,6,12]},
+hollow:{n:'Hollow Body Hold (seconds)',t:'core',bw:1,inc:0,home:1,sl:[3,20,40]},hollowrock:{n:'Hollow Rocks',t:'core',bw:1,inc:0,home:1,sl:[3,10,20]},
+revcrunch:{n:'Reverse Crunch',t:'core',bw:1,inc:0,home:1,sl:[3,10,15]},vup:{n:'V-Up',t:'core',bw:1,inc:0,home:1,sl:[3,6,12]},
+hsidedip:{n:'Side Plank Hip Dips (each side)',t:'core',bw:1,inc:0,home:1,sl:[3,8,15]},hstar:{n:'Star Side Plank (seconds each side)',t:'core',bw:1,inc:0,home:1,sl:[3,15,30]}};
 /* if your station is taken: same job, different equipment. Used for today only; the plan keeps the original. */
 const ALT={squat:['hack','smsq','lp'],front:['hack','smsq','goblet'],goblet:['lp','hack','smsq'],lp:['hack','smsq','goblet'],bss:['lunge','goblet','smsq'],lunge:['bss','goblet'],
 dead:['trapdl','dbrdl','rdl'],rdl:['dbrdl','backext','trapdl'],hip:['backext','dbrdl'],lc:['dbrdl','backext'],le:['goblet','lunge'],calf:['lpcalf'],lpcalf:['calf'],
@@ -328,10 +332,15 @@ const ISO=['lat','cablelat','curl','ham','cablecurl','face','rdfly'];
    and step back one rung after two sessions below the range. Leg raises: captain's chair > hanging knee > hanging leg > toes to bar. */
 const LADDER={captain:'hknee',hknee:'hlr',hlr:'t2b',plank:'lplank',lplank:'abwheel',sideplank:'suitcase'};
 const LADDOWN=Object.fromEntries(Object.entries(LADDER).map(([a,b])=>[b,a]));
+/* home workouts climb their own bodyweight ladders; the rung for each home move is saved in S.hLv, the gym plan stays as it is */
+const HLADDER={hplank:'hlplank',hlplank:'hbodysaw',legraise:'hollow',hollow:'hollowrock',crunchex:'revcrunch',revcrunch:'vup',hsideplank:'hsidedip',hsidedip:'hstar'};
+const HLADDOWN=Object.fromEntries(Object.entries(HLADDER).map(([a,b])=>[b,a]));
+const hBase=id=>{let b=id,n=0;while(HLADDOWN[b]&&n++<9)b=HLADDOWN[b];return b};
+const hRung=id=>{const r=(S?.hLv||{})[id];return r&&EX[r]&&hBase(r)===id?r:id};
 const exNm=k=>EX[k].n.replace(/ \(.*\)/,'');
-function ladderStep(id,sl,lo,hi){const L=sessionsFor(id,2);if(!L.length||!EX[id]||EX[id].inc)return null;
-  if(LADDER[id]&&EX[LADDER[id]]&&L[0].sets.length>=sl.s&&L[0].sets.every(x=>x.r>=hi))return{from:id,to:LADDER[id],up:1};
-  if(LADDOWN[id]&&L.length===2&&L.every(e=>e.sets.some(x=>x.r<lo)))return{from:id,to:LADDOWN[id],up:0};return null}
+function ladderStep(id,sl,lo,hi,UP=LADDER,DN=LADDOWN){const L=sessionsFor(id,2);if(!L.length||!EX[id]||EX[id].inc)return null;
+  if(UP[id]&&EX[UP[id]]&&L[0].sets.length>=sl.s&&L[0].sets.every(x=>x.r>=hi))return{from:id,to:UP[id],up:1};
+  if(DN[id]&&L.length===2&&L.every(e=>e.sets.some(x=>x.r<lo)))return{from:id,to:DN[id],up:0};return null}
 /* accessory moves that rotate each 6-week campaign; the big lifts stay so progress keeps building */
 const ROT=[['lat','cablelat'],['curl','ham','cablecurl'],['tpd','skull'],['face','rdfly'],['fly','pecdeck'],['pallof','suitcase'],['calf','lpcalf'],['dbrow','csrow'],FIN];
 const DAYS={'Full Body A':['squat','bench','row','lat','plank'],'Full Body B':['dead','ohp','pd','incdb','curl','hlr'],'Full Body C':['bss','dbb','dbrow','hip','face','pallof'],
@@ -638,7 +647,15 @@ abwheel:{noAnim:1,m:'Abs · lats · shoulders',s:['Kneel on a pad holding the wh
 pallof:{noAnim:1,m:'Abs · obliques (resisting a twist)',s:['Stand side-on to a cable at chest height, handle held at your chest with both hands.','Brace and press the handle straight out in front of you. Don\u2019t let the cable twist you.','Hold a second, bring it back. Do all reps, then face the other way.'],a:'Rotating toward the stack. Step farther away only when you can stay square.'},
 suitcase:{noAnim:1,m:'Obliques · grip · core',s:['Hold one heavy dumbbell or kettlebell at your side.','Walk tall with short steps, shoulders level. Don\u2019t lean toward or away from the weight.','Count your steps, set it down, then switch hands.'],a:'Leaning to one side to balance the weight.'},
 sideplank:{noAnim:1,m:'Obliques · hips',s:['Lie on your side, elbow under your shoulder, feet stacked.','Lift your hips so your body makes one straight line.','Hold, then switch sides. Too hard? Bend your knees and rest on them.'],a:'Hips sagging toward the floor or rolling forward.'}});
-GUIDE.hsideplank=GUIDE.sideplank;
+GUIDE.hsideplank=GUIDE.sideplank;GUIDE.hlplank=GUIDE.lplank;
+Object.assign(GUIDE,{
+hbodysaw:{noAnim:1,m:'Abs · shoulders',s:['Get in a forearm plank with your feet on a towel on a smooth floor (or socks on wood or tile).','Push yourself back a few inches with your forearms, keeping one straight line.','Pull back to the start. Slow and controlled is one rep.'],a:'Lower back sagging as you slide back. Make the slide shorter until it stays flat.'},
+hollow:{noAnim:1,m:'Abs',s:['Lie on your back, press your lower back into the floor.','Lift your shoulders and straight legs a few inches off the floor, arms reaching past your head.','Hold. Too hard? Bend your knees or bring your arms to your sides.'],a:'Lower back lifting off the floor.'},
+hollowrock:{noAnim:1,m:'Abs',s:['Get into a hollow body hold.','Rock gently from shoulders to hips like a rocking chair, keeping the same shape.','Each rock forward and back is one.'],a:'Bending at the hips so the shape breaks.'},
+revcrunch:{noAnim:1,m:'Lower abs',s:['Lie on your back, knees bent to 90 degrees, hands by your sides.','Curl your hips off the floor, bringing your knees toward your chest.','Lower slowly until your feet almost touch the floor.'],a:'Swinging your legs to throw your hips up.'},
+vup:{noAnim:1,m:'Abs',s:['Lie flat, arms overhead, legs straight.','Lift your arms and legs together and reach for your toes at the top.','Lower slowly to the floor.'],a:'Yanking with your arms or arching your lower back on the way down. Bend your knees if you need to.'},
+hsidedip:{noAnim:1,m:'Obliques · hips',s:['Set up a side plank on your elbow.','Lower your hip toward the floor, then lift it back up past straight.','Do all reps, then switch sides.'],a:'Rolling forward or backward instead of moving straight down and up.'},
+hstar:{noAnim:1,m:'Obliques · hips',s:['Set up a side plank, on your elbow or your hand.','Lift your top leg (and top arm) so your body makes a star.','Hold, then switch sides.'],a:'Hips sagging. Lower the top leg a little if they drop.'}});
 const rad=d=>d*Math.PI/180,sn=d=>Math.sin(rad(d)),cs=d=>Math.cos(rad(d));
 function geo(p){const [a,x,y,s,th,t,u,f,fa=0,th2,s2]=p,A={x:0,y:0},K={x:-42*sn(s),y:-42*cs(s)},P={x:K.x-42*sn(th),y:K.y-42*cs(th)},S={x:P.x+52*sn(t),y:P.y-52*cs(t)},
   H={x:S.x+17*sn(t),y:S.y-17*cs(t)},E={x:S.x+30*sn(u),y:S.y+30*cs(u)},W={x:E.x+28*sn(f),y:E.y+28*cs(f)},T={x:14*cs(fa),y:14*sn(fa)},g={A,K,P,S,H,E,W,T,t};
@@ -1047,7 +1064,7 @@ function vForge(sp,g){return `<section class="card"><h2>Blacksmith</h2><p class=
   ${Object.entries(REF).map(([r,[nx,cost]])=>{const n=sp.filter(i=>i.r===r).length,locked=RORD.indexOf(nx)<RORD.indexOf(rcap()),ok=n>=3&&g>=cost&&!locked;return `<div class="bt"><div><b><span class="${r}">${cap(r)}</span> → <span class="${nx}">${cap(nx)}</span></b><div class="small mute">${locked?`Unlocks at level ${RCAPL.find(x=>x[1]===nx)[0]}`:`You have ${n} spare · costs 3 items + ${COIN} ${cost}`}</div></div><button class="${ok?'btn':'ghost'}" data-act="reforge" data-v="${r}" ${ok?'':'disabled'}>Reforge</button></div>`}).join('')}</section>`}
 function qOrder(){const K=['side','boss','main','walk'],o=Array.isArray(S.qorder)?S.qorder.filter(k=>K.includes(k)):[];K.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 const moveBtns=(k,i,n)=>`<span class="mv">${i>0?`<button data-act="qmove" data-k="${k}" data-d="-1" aria-label="Move up">\u25B2</button>`:''}${i<n-1?`<button data-act="qmove" data-k="${k}" data-d="1" aria-label="Move down">\u25BC</button>`:''}</span>`;
-function homeDay(d){const used=new Set();return{name:d.name,slots:d.slots.map(sl=>{const opts=HOMEMAP[sl.id]||(EX[sl.id].home?[sl.id]:['hplank']);const id=opts.find(o=>!used.has(o))||opts[0];used.add(id);return slot(id,S.hero.goal,S.hero.exp)}).filter((s,i,a)=>a.findIndex(x=>x.id===s.id)===i)}}
+function homeDay(d){const used=new Set();return{name:d.name,slots:d.slots.map(sl=>{const opts=HOMEMAP[sl.id]||(EX[sl.id].home?[sl.id]:['hplank']);const id=opts.find(o=>!used.has(o))||opts[0];used.add(id);return slot(isY()?id:hRung(id),S.hero.goal,S.hero.exp)}).filter((s,i,a)=>a.findIndex(x=>x.id===s.id)===i)}}
 const altTxt=id=>ALT[id]&&!isY()?`<p class="small"><b>If it's taken:</b> ${ALT[id].filter(k=>EX[k]).map(k=>esc(EX[k].n.replace(/ \(.*\)/,''))).join(', ')}.</p>`:'';
 function guideModal(id){const x=EX[id],g=GUIDE[id];if(!g){modal(`<div class="mh"><h2>${esc(x.n)}</h2><button class="ghost" data-act="close">Close</button></div><p>Use a controlled tempo and a weight you can move with good form. Stop if anything hurts.</p>${altTxt(id)}<a class="lnk" href="${ytLink(id)}" target="_blank" rel="noopener">Watch form videos on YouTube \u2197</a>`,true);return}
   modal(`<div class="mh"><h2>${esc(x.n)}</h2><button class="ghost" data-act="close">Close</button></div><p class="kick" style="margin-top:4px">Works: ${g.m}</p>
@@ -1059,7 +1076,7 @@ function vSession(){const a=S.active,d=S.program[a.day];
   return `<section class="qhead"><div><p class="kick">Quest in progress · ${esc(d.name)}</p><h1>${QN[d.name]||esc(d.name)}</h1></div><div class="xpnow">+${sessXP()} XP</div></section>
   ${a.mode==='deload'?'<p class="card small"><b>Rest at the Inn week.</b> Weights are 10% lighter with one fewer set, on purpose. An easy week every 6 lets your body catch up, so you come back stronger. Same XP and loot.</p>':a.mode==='comeback'?'<p class="card small"><b>Welcome back.</b> After two weeks off, weights start 10% lighter. You\u2019ll be back to full strength within a session or two.</p>':''}
   ${a.ex.map((e,i)=>{const x=EX[e.id],alts=swapAlts(e.id,a.home);
-   const hint=e.sug.last?`Last time: ${e.sug.last.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}${e.sug.up?` — <b>top of range hit, +${incU(e.id)} ${U()}</b>`:e.sug.down?` — <b>below the range twice. Dropping to ${e.sug.w} ${U()} to build back up; that\u2019s how plateaus break.</b>`:a.mode?'':LADDER[e.id]&&!x.inc&&!a.home&&!e.orig?` — hit ${e.hi} on every set to level up to ${esc(exNm(LADDER[e.id]))}`:' — match or beat it'}`:
+   const hint=e.sug.last?`Last time: ${e.sug.last.sets.map(s=>`${s.w||'BW'}×${s.r}`).join(' · ')}${e.sug.up?` — <b>top of range hit, +${incU(e.id)} ${U()}</b>`:e.sug.down?` — <b>below the range twice. Dropping to ${e.sug.w} ${U()} to build back up; that\u2019s how plateaus break.</b>`:a.mode?'':(a.home?HLADDER:LADDER)[e.id]&&!x.inc&&!e.orig&&!isY()?` — hit ${e.hi} on every set to level up to ${esc(exNm((a.home?HLADDER:LADDER)[e.id]))}`:' — match or beat it'}`:
      x.home?'Bodyweight. Slow, clean reps beat fast ones. Tap i if you need a refresher.':x.bw?'Bodyweight. Add weight in the box only if you use a belt or vest.':'First time: pick a weight you could lift for 2–3 more reps than the target.';
    return `<article class="card ex"><header>
    <div class="hx"><h3>${esc(x.n)} <button class="info" data-act="guide" data-id="${e.id}" aria-label="How to do ${esc(EX[e.id].n)}">i</button></h3><span class="mute small">${e.sets.length} × ${e.lo}–${e.hi}</span>
@@ -1093,7 +1110,7 @@ function vHero(){const L=lvl(S.xp),G=eqGear(),prs=S.logs.reduce((a,l)=>a+(l.prs?
   <section class="stats"><div class="stat"><b>${S.logs.length}</b><span>Quests completed</span></div><div class="stat"><b>${num(volume(S.logs))}</b><span>Total ${U()} moved</span></div>
   <div class="stat"><b>${streak()}</b><span>Week streak (goal ${S.hero.days}/wk)</span></div><div class="stat"><b>${prs}</b><span>Personal records</span></div></section>
   <section><h2>Feats</h2><p class="small mute">${Object.keys(S.ach).length} of ${ACH.length} earned. Each one drops a gilded chest.</p><div class="loot">${ACH.map(([id,n,d,r])=>`<div class="item ${S.ach[id]?'':'locked'}"><div class="gem ${r}">${gem}</div><div><b class="${r}">${n}</b><span>${d}${S.ach[id]?' · '+fmtD(S.ach[id]):''}</span></div></div>`).join('')}</div></section>
-  <section><h2>Your plan</h2><p class="small mute">${(GOALS[S.hero.goal]||YGOALS[S.hero.goal]||GOALS.muscle).n} · ${S.hero.days} days a week. Rotates in order. Swap an exercise from its menu during a quest and the plan remembers it. The backups listed under each exercise, for when a machine is taken, are for that day only. Accessory moves change each 6-week campaign; the main lifts stay. Core moves level up to a harder version once you hit the top of the range on every set.</p><div class="prog">${S.program.map(p=>`<div class="card"><h3 style="margin-top:0">${esc(p.name)}</h3><ul>${p.slots.map(s=>`<li>${esc(EX[s.id].n)} <span class="mute">${s.s}×${s.lo}–${s.hi}</span></li>`).join('')}</ul></div>`).join('')}</div>
+  <section><h2>Your plan</h2><p class="small mute">${(GOALS[S.hero.goal]||YGOALS[S.hero.goal]||GOALS.muscle).n} · ${S.hero.days} days a week. Rotates in order. Swap an exercise from its menu during a quest and the plan remembers it. The backups listed under each exercise, for when a machine is taken, are for that day only. Accessory moves change each 6-week campaign; the main lifts stay. Core moves level up to a harder version once you hit the top of the range on every set, at the gym and at home.</p><div class="prog">${S.program.map(p=>`<div class="card"><h3 style="margin-top:0">${esc(p.name)}</h3><ul>${p.slots.map(s=>`<li>${esc(EX[s.id].n)} <span class="mute">${s.s}×${s.lo}–${s.hi}</span></li>`).join('')}</ul></div>`).join('')}</div>
   <div class="row" style="margin-top:12px"><button class="ghost" data-act="settings">Change training goal or days</button></div>
   ${!S.planV&&!isY()?`<div class="card" style="margin-top:12px;border:1px solid var(--goldd)"><b>New plan available</b><p class="small" style="margin:6px 0 10px">${S.hero.days===5?'Upper, Lower, Push, Pull and Legs: every muscle trained about twice a week instead of once.':S.hero.days===3?'Three different full-body days instead of two.':'More core work and rotating finishers.'} Your exercise swaps reset, and your lift history stays.</p><button class="btn" data-act="planUpgrade">Switch to the new plan</button></div>`:''}
   ${isY()?`<details class="card" style="margin-top:12px"><summary><b>How young heroes get stronger</b></summary><ul class="small" style="margin:8px 0 0;padding-left:18px">
@@ -1197,7 +1214,7 @@ lp:['knee','hip'],lc:['knee'],le:['knee'],bss:['knee','hip','ankle'],hip:['hip',
 hack:['knee','hip'],smsq:['knee','hip','back'],trapdl:['back','hip','knee'],dbrdl:['back','hip'],backext:['back','hip'],lpcalf:['ankle'],chestpress:['shoulder'],smbench:['shoulder','wrist','elbow'],
 incsm:['shoulder'],shmach:['shoulder','elbow'],cablelat:['shoulder'],pecdeck:['shoulder'],dbfly:['shoulder'],skull:['elbow'],csrow:['shoulder'],mpd:['shoulder'],rdfly:['shoulder'],
 cablecurl:['elbow','wrist'],captain:['hip'],bike:['knee'],rower:['back','knee'],ropes:['shoulder'],sled:['knee','hip','ankle']};
-Object.assign(EXA,{hknee:['hip','shoulder'],t2b:['hip','shoulder'],lplank:['shoulder','back'],abwheel:['shoulder','back'],pallof:['shoulder','back'],suitcase:['wrist','back'],sideplank:['shoulder','hip'],hsideplank:['shoulder','hip']});
+Object.assign(EXA,{hknee:['hip','shoulder'],t2b:['hip','shoulder'],lplank:['shoulder','back'],abwheel:['shoulder','back'],pallof:['shoulder','back'],suitcase:['wrist','back'],sideplank:['shoulder','hip'],hsideplank:['shoulder','hip'],hlplank:['shoulder','back'],hbodysaw:['shoulder','back'],hollow:['back','hip'],hollowrock:['back','hip'],revcrunch:['back','hip'],vup:['back','hip'],hsidedip:['shoulder','hip'],hstar:['shoulder','hip']});
 const avoidHit=tags=>S.recovery?(tags||[]).filter(t=>(S.avoid||[]).includes(t)):[];
 const SQG={pushup:'pushup',crunch:'crunchex',plank:'plank',squat:'bwsquat',lunge:'bwlunge',bridge:'glutebr',chairdip:'chairdip',seatpress:'dbsp',seatcurl:'curl',tricep:'tpd',seatrow:'crow',calfseat:'calfbw'};
 const SQT={yjacks:['Jump your feet out wide while your arms go up over your head.','Jump back together with your arms down.','Keep a steady rhythm.'],
@@ -1415,6 +1432,8 @@ function finish(){const a=S.active,done=a.ex.map(e=>({id:e.id,lo:e.lo,sets:e.set
   xp=Math.round(xp*pm);const before=lvl(S.xp),dn=S.program[a.day]?.name||'Quest';
   S.logs.push({id:rid(),date:today(),day:dn,where:a.home?'home':'gym',ex:done.map(e=>({id:e.id,sets:e.sets})),xp,prs,gold:Math.round((25+done.reduce((a,e)=>a+e.sets.length,0)*(isY()?3:2)+prs.length*15)*(1+bonus('gold')/100))});S.xp+=xp;S.gold=(S.gold||0)+S.logs[S.logs.length-1].gold;S.next=a.day+1;S.active=null;
   const ups=[];if(!a.home&&!isY()&&!a.mode){const P=S.program[a.day];a.ex.forEach((e,i)=>{const sl=P?.slots?.[i];if(!sl||sl.id!==e.id||e.orig)return;const r=ladderStep(e.id,sl,e.lo,e.hi);if(r&&!P.slots.some(x=>x.id===r.to)){P.slots[i]=slot(r.to,S.hero.goal,S.hero.exp);ups.push(r)}})}
+  else if(a.home&&!isY()&&!a.mode){a.ex.forEach(e=>{if(e.orig||!EX[e.id])return;const b=hBase(e.id);if(!HLADDER[b]&&b===e.id)return;const r=ladderStep(e.id,slot(e.id,S.hero.goal,S.hero.exp),e.lo,e.hi,HLADDER,HLADDOWN);
+    if(r&&!a.ex.some(x=>x.id===r.to)){S.hLv=S.hLv||{};if(r.to===b)delete S.hLv[b];else S.hLv[b]=r.to;ups.push(r)}})}
   const loot=checkAch(),after=lvl(S.xp),earned=[prs.length?'iron':'wood'];for(let l=before+1;l<=after;l++)earned.push(lvChest(l));loot.forEach(()=>earned.push('gilded'));
   if(checkWeekly())earned.push('iron');
   S.chests.push(...earned);S.logs[S.logs.length-1].ch=earned.slice();save();$('#rest').hidden=true;clearInterval(restT);render();

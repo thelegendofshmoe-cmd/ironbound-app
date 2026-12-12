@@ -1,6 +1,6 @@
 {
-  "version": "0.2.8",
-  "zip": "bundles/0.2.8.zip",
-  "checksum": "9dd91d113c48917bf44b61c6bdb4efe2d6df0f8d10cf3baa9a0c2686144cca54",
-  "notes": "Core now comes last in every quest and levels up to harder moves when you max it out, new core work (Pallof press, side plank, carries), pull-ups at 5 to 8 reps, a split squat on Full Body C, and small lifts that climb by reps first."
+  "version": "0.2.9",
+  "zip": "bundles/0.2.9.zip",
+  "checksum": "e054e5965d67d49c4f2ce953bd8d4a405fc94bd445d3b4f0469910b3367a92ba",
+  "notes": "Home workouts now level up your core too: plank to long-lever plank to body saw, leg raises to hollow hold to hollow rocks, crunches to reverse crunches to V-ups, and side plank to hip dips to star side plank. Two short sessions step you back a level."
 }
