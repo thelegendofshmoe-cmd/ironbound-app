@@ -1,6 +1,6 @@
 {
-  "version": "0.2.7",
-  "zip": "bundles/0.2.7.zip",
-  "checksum": "25f18c0b435bc8ad362fadd20785c2977e1115125fa98ab1cacaae728f2d0437",
-  "notes": "Online save with an account, backup machines when a station is taken, a tuned plan with rotating conditioning finishers, guild leaders can remove players, and fairer records."
+  "version": "0.2.8",
+  "zip": "bundles/0.2.8.zip",
+  "checksum": "9dd91d113c48917bf44b61c6bdb4efe2d6df0f8d10cf3baa9a0c2686144cca54",
+  "notes": "Core now comes last in every quest and levels up to harder moves when you max it out, new core work (Pallof press, side plank, carries), pull-ups at 5 to 8 reps, a split squat on Full Body C, and small lifts that climb by reps first."
 }
