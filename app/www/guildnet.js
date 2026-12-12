@@ -5,7 +5,7 @@
 // same account id (so guild cards and leadership carry over); signing in on another phone switches to it.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged, EmailAuthProvider, linkWithCredential,
-  signInWithEmailAndPassword, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  signInWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // Plain-words messages for the sign-in errors people actually hit.
@@ -17,7 +17,7 @@ function why(e) {
   if (c.includes('wrong-password') || c.includes('invalid-credential') || c.includes('user-not-found') || c.includes('invalid-login')) return 'That email and password don’t match an account.';
   if (c.includes('too-many-requests')) return 'Too many tries. Wait a few minutes and try again.';
   if (c.includes('network')) return 'No internet connection right now.';
-  if (c.includes('operation-not-allowed')) return 'Email accounts aren’t switched on for this app yet.';
+  if (c.includes('operation-not-allowed')) return 'That way of signing in isn’t switched on for this app yet.';
   return 'That didn’t work. Try again in a moment.';
 }
 
@@ -45,6 +45,23 @@ export async function connect(cfg) {
     async signIn(email, password) {
       try { await signInWithEmailAndPassword(auth, email, password); return { ok: true }; }
       catch (e) { return { ok: false, msg: why(e) }; }
+    },
+    // Sign in with the Google account on the phone (the app passes Google's id token).
+    // A new Google account keeps this phone's account id; one used before switches to that account.
+    async google(idToken) {
+      const cred = GoogleAuthProvider.credential(idToken);
+      try {
+        if (me().isAnonymous) {
+          try { await linkWithCredential(me(), cred); await me().getIdToken(true); return { ok: true, switched: false }; }
+          catch (e) {
+            const c = String((e && e.code) || '');
+            if (!c.includes('credential-already-in-use') && !c.includes('email-already-in-use')) throw e;
+            await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(e) || cred);
+            return { ok: true, switched: true };
+          }
+        }
+        await signInWithCredential(auth, cred); return { ok: true, switched: true };
+      } catch (e) { return { ok: false, msg: why(e) }; }
     },
     async reset(email) {
       try { await sendPasswordResetEmail(auth, email); return { ok: true }; }

@@ -88,9 +88,28 @@ Pop-Location
 if (-not $ok) { Stop-With "The build failed. Copy the red text above and send it to Claude." }
 
 Copy-Item android\app\build\outputs\apk\debug\app-debug.apk .\Ironbound.apk -Force
+# Sign in with Google only works once this computer's app fingerprint (SHA-1) is added in Firebase.
+$sha1 = $null
+$ks = Join-Path $env:USERPROFILE '.android\debug.keystore'
+$kt = Join-Path $java 'bin\keytool.exe'
+if ((Test-Path $ks) -and (Test-Path $kt)) {
+  $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try {
+    $line = & $kt -list -v -keystore $ks -alias androiddebugkey -storepass android 2>&1 | ForEach-Object { "$_" } | Select-String 'SHA1:' | Select-Object -First 1
+    if ($line) { $sha1 = ($line.ToString() -replace '^.*SHA1:\s*', '').Trim() }
+  } catch { $sha1 = $null }
+  $ErrorActionPreference = $eap
+}
+if ($sha1) { Set-Content -Path .\sha1.txt -Value $sha1 -Encoding ascii }
 Write-Host ""
 Write-Host "Done! Ironbound.apk is in this folder:" -ForegroundColor Green
 Write-Host "  $PSScriptRoot\Ironbound.apk"
 Write-Host "Send it to your phone (Google Drive, email, or a USB cable) and tap it to install."
+if ($sha1) {
+  Write-Host ""
+  Write-Host "For Sign in with Google, this computer's app fingerprint (SHA-1) is:" -ForegroundColor Yellow
+  Write-Host "  $sha1"
+  Write-Host "It's also saved in sha1.txt in this folder. Add it once in Firebase (Claude has the steps)."
+}
 Write-Host ""
 Read-Host "Press Enter to close"

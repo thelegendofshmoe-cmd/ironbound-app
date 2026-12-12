@@ -51,6 +51,16 @@ The guild's online database is Firebase. Its security rules live in the Firebase
 
 With those rules, each player can only change their own card, and only the guild leader can rename the guild or pass on leadership.
 
+## Sign in with Google
+
+Settings → **Online save** → **Continue with Google** signs in with a Google account already on the phone, with no password to type. It needs three things, done once:
+
+1. **Firebase:** Authentication → Sign-in method → Add new provider → **Google** → Enable, pick your support email, Save.
+2. **This build:** run `build.bat`. At the end it shows this computer's app fingerprint (SHA-1) and saves it in `sha1.txt`.
+3. **Firebase again:** Project settings (gear icon) → Your apps → **Add app** → Android. Package name `com.ironbound.gymquest`, paste the SHA-1, Register app. You can skip downloading `google-services.json`.
+
+Email sign-in keeps working the whole time.
+
 ## Not in the app yet
 
 - **iPhone** isn't supported yet.

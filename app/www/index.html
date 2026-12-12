@@ -838,7 +838,8 @@ function guildPush(){if(!G_col||!G_me||!S?.hero||!S.guild?.on||G_ro)return;let b
 let GN=null;
 const GCODE_RE=/^[A-HJ-NP-Z2-9]{6}$/;
 let G_note='';
-async function gnConnect(){if(GN)return GN;const cfg=await(await fetch('guild.json',{cache:'no-store'})).json();if(!cfg?.firebase?.apiKey)return null;const mod=await import('./guildnet.js');GN=await mod.connect(cfg.firebase);return GN}
+let GCLIENT='',GINIT=false;
+async function gnConnect(){if(GN)return GN;const cfg=await(await fetch('guild.json',{cache:'no-store'})).json();if(!cfg?.firebase?.apiKey)return null;GCLIENT=String(cfg.googleClientId||'');const mod=await import('./guildnet.js');GN=await mod.connect(cfg.firebase);return GN}
 async function nativeGuild(){if(!NATIVE)return;try{await gnConnect()}catch(e){G_state='off';G_err='The guild and online save couldn\u2019t connect. Check your internet and reopen the app.';setSync('Saved on this phone');guildRefresh();return}
   if(!GN){G_state='off';guildRefresh();return}cloudStart();
   if(!isPrimary()){const P=profs();G_note=`The guild on this phone belongs to ${P.list[0]?.name||'the first hero'}. Other heroes can join a guild from their own phone.`;G_state='off';guildRefresh();return}
@@ -850,10 +851,23 @@ async function cloudStart(){if(!acctOn()||!S?.hero){setSync('Saved on this phone
   try{const d=await GN.loadHero(S.hid);let R=null;try{R=d?.json?JSON.parse(d.json):null}catch(e){}
     if(R?.hero&&R.hid===S.hid&&(R.saved||0)>(S.saved||0)){const keep={pid:S.pid,uid:S.uid};S=mergeSaves(R,S);Object.assign(S,keep);migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}else if(R)mergeSaves(S,R);
     pushCloud()}catch(e){setSync('Saved on this phone only')}}
+/* Sign in with Google: needs the app build that has the Google add-on, and the client id in guild.json */
+function gPlug(){const C=window.Capacitor;if(!C||!C.isPluginAvailable||!C.isPluginAvailable('SocialLogin'))return null;return(C.Plugins&&C.Plugins.SocialLogin)||(C.registerPlugin?C.registerPlugin('SocialLogin'):null)}
+const gOK=()=>!!(NATIVE&&GCLIENT&&gPlug());
+async function googleToken(){const SL=gPlug();if(!GINIT){await SL.initialize({google:{webClientId:GCLIENT}});GINIT=true}const r=await SL.login({provider:'google',options:{}});const t=r?.result?.idToken;if(!t)throw new Error('no id token');return t}
+function gWhy(e){const t=String((e&&(e.message||e.code))||e||'').toLowerCase();
+  if(t.includes('cancel'))return'Google sign-in was cancelled.';
+  if(t.includes('no credential')||t.includes('no account')||t.includes('nocredential'))return'No Google account was found on this phone. Add one in your phone\u2019s settings, or use an email instead.';
+  if(t.includes('[16]')||t.includes('developer')||t.includes('[10]'))return'Google sign-in isn\u2019t set up for this copy of the app yet. Use an email for now.';
+  if(t.includes('network'))return'No internet connection right now.';
+  return'Google sign-in didn\u2019t work. Try again, or use an email instead.'}
+function afterSignIn(old,made){if(GN.uid!==old&&S?.guildCode&&GCODE_RE.test(S.guildCode)&&isPrimary())guildInit({collection:()=>GN.guild(S.guildCode)},{isOwner:async()=>false},GN.uid);
+  cloudStart();if(made&&S?.hero){acctModal();toast('Account made. Your hero now saves online.')}else heroList()}
 function acctModal(msg){if(!NATIVE)return;const top='<div class="mh"><h2>Online save</h2><button class="ghost" data-act="close">Close</button></div>';
   if(!GN){modal(top+'<p>Online save needs an internet connection. Reopen the app when you\u2019re online.</p>');return}const a=GN.account();
   if(!a.anon){modal(top+`<p>Signed in as <b>${esc(a.email)}</b>.${S?.hero?' This hero saves online by itself after every change.':''}</p><button class="btn" data-act="acctList">Bring back a hero from your account</button><p class="small mute" id="aMsg">${esc(msg||'')}</p>`);return}
   modal(top+`<p>Make an account so your heroes come back if this phone is lost or reset. Your guild spot carries over. A young hero uses a parent\u2019s account.</p>
+  ${gOK()?'<button class="btn gold" data-act="acctGoogle" style="width:100%">Continue with Google</button><p class="small mute" style="text-align:center;margin:10px 0 2px">or use an email</p>':''}
   <label class="f">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email" style="width:100%"></label>
   <label class="f">Password (8 or more characters)<input id="aPw" type="password" autocomplete="current-password" style="width:100%"></label>
   <div class="row" style="gap:8px;margin-top:10px">${S?.hero?'<button class="btn gold" data-act="acctCreate">Create account</button>':''}<button class="${S?.hero?'ghost':'btn gold'}" data-act="acctSignIn">I already have an account</button></div>
@@ -1479,8 +1493,9 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){closeModal();r
   if((act==='acctCreate'||act==='acctSignIn')&&GN){const e=($('#aEmail')?.value||'').trim(),p=$('#aPw')?.value||'',m=$('#aMsg');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){m.textContent='Enter your email address.';return}if(p.length<8){m.textContent='Use a password of at least 8 characters.';return}
     b.disabled=true;m.textContent=act==='acctCreate'?'Making your account\u2026':'Signing in\u2026';const old=GN.uid,mk=act==='acctCreate';
     (mk?GN.create(e,p):GN.signIn(e,p)).then(r=>{b.disabled=false;if(!r.ok){m.textContent=r.msg;return}
-      if(GN.uid!==old&&S?.guildCode&&GCODE_RE.test(S.guildCode)&&isPrimary())guildInit({collection:()=>GN.guild(S.guildCode)},{isOwner:async()=>false},GN.uid);
-      cloudStart();if(mk){acctModal();toast('Account made. Your hero now saves online.')}else heroList()})}
+      afterSignIn(old,mk)})}
+  if(act==='acctGoogle'&&GN&&gOK()){const m=$('#aMsg');b.disabled=true;m.textContent='Opening Google\u2026';const old=GN.uid;
+    googleToken().then(t=>{m.textContent='Signing in\u2026';return GN.google(t)}).then(r=>{b.disabled=false;if(!r.ok){m.textContent=r.msg;return}afterSignIn(old,!r.switched)}).catch(e=>{b.disabled=false;m.textContent=gWhy(e)})}
   if(act==='acctReset'&&GN){const e=($('#aEmail')?.value||'').trim(),m=$('#aMsg');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){m.textContent='Type your email above first.';return}GN.reset(e).then(r=>{m.textContent=r.ok?'If that email has an account, a reset link is on its way.':r.msg})}
   if(act==='gnameSave'){const n=($('#gName')?.value||'').trim().slice(0,32);closeModal();if(G_col&&isLeader())G_col.doc('_meta').set({name:n,leader:G_meta?.leader||'',banned:G_meta?.banned||[]}).catch(()=>toast('Couldn’t rename the guild right now.'))}
   if(act==='close')closeModal();

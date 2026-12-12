@@ -73,3 +73,16 @@ jobs:
             -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT" \
             -d '{"signIn":{"email":{"enabled":true,"passwordRequired":true}}}' | jq '.signIn.email'
           echo "Email/Password sign-in is on."
+
+      - name: Check Sign in with Google
+        run: |
+          set -uo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          # Prints only whether Google is on and its public client ID (never the client secret).
+          OUT=$(curl -sS "https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT/defaultSupportedIdpConfigs/google.com" \
+            -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $PROJECT")
+          if echo "$OUT" | jq -e '.clientId' >/dev/null 2>&1; then
+            echo "$OUT" | jq '{enabled, clientId}'
+          else
+            echo "Google sign-in isn't turned on in Firebase yet."
+          fi

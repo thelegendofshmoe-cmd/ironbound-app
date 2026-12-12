@@ -1,6 +1,6 @@
 {
   "name": "ironbound-gym-quest",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Ironbound Gym Quest as an Android app, with step counting through Health Connect.",
   "scripts": {
@@ -13,6 +13,7 @@
     "@capacitor/core": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0",
     "@capgo/capacitor-health": "^8.7.0",
+    "@capgo/capacitor-social-login": "~8.7.13",
     "@capgo/capacitor-updater": "^8.0.0"
   },
   "devDependencies": {
