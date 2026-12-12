@@ -1,0 +1,75 @@
+# Publishes app/firebase/firestore.rules to Firebase, and makes sure Email/Password sign-in is on.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: a JSON key for a service account with
+# the roles Firebase Rules Admin and Firebase Authentication Admin on project ironbound-82c0d.
+name: Firebase rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/firebase/firestore.rules
+      - .github/workflows/firebase.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-rules
+  cancel-in-progress: false
+
+env:
+  PROJECT: ironbound-82c0d
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the key is set
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Publish Firestore rules
+        run: |
+          set -euo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          API=https://firebaserules.googleapis.com/v1/projects/$PROJECT
+          BODY=$(jq -n --rawfile src app/firebase/firestore.rules \
+            '{source:{files:[{name:"firestore.rules",content:$src}]}}')
+          # Creating the ruleset also checks the rules; a mistake stops here and nothing changes.
+          RS=$(curl -sS --fail-with-body -X POST "$API/rulesets" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY")
+          NAME=$(echo "$RS" | jq -r .name)
+          echo "Ruleset $NAME"
+          REL="projects/$PROJECT/releases/cloud.firestore"
+          if ! curl -sS --fail-with-body -X PATCH "$API/releases/cloud.firestore" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              -d "$(jq -n --arg r "$REL" --arg n "$NAME" '{release:{name:$r,rulesetName:$n}}')"; then
+            curl -sS --fail-with-body -X POST "$API/releases" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              -d "$(jq -n --arg r "$REL" --arg n "$NAME" '{name:$r,rulesetName:$n}')"
+          fi
+          echo "Firestore rules published."
+
+      - name: Turn on Email/Password sign-in
+        run: |
+          set -euo pipefail
+          TOKEN=$(gcloud auth print-access-token)
+          curl -sS --fail-with-body -X PATCH \
+            "https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT/config?updateMask=signIn.email.enabled,signIn.email.passwordRequired" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -H "x-goog-user-project: $PROJECT" \
+            -d '{"signIn":{"email":{"enabled":true,"passwordRequired":true}}}' | jq '.signIn.email'
+          echo "Email/Password sign-in is on."
