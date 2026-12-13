@@ -1,6 +1,6 @@
 {
-  "version": "0.2.10",
-  "zip": "bundles/0.2.10.zip",
-  "checksum": "46ae3266022e5f1244c62e02f65bb27513babd74f3469e7718a49c0c0b8354b9",
-  "notes": "Home workouts get stronger with you: push-ups, squats, split squats, rows and bridges now level up to harder versions when you max them out, and step back after two short sessions."
+  "version": "0.2.11",
+  "zip": "bundles/0.2.11.zip",
+  "checksum": "4c8ae28ed5ee269ff1134256e6b7da5d02cf151444e17587b881bff63c2a6e99",
+  "notes": "Gets the app ready for Sign in with Google. The Continue with Google button appears once you install the new app build."
 }
