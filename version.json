@@ -1,6 +1,1 @@
-{
-  "version": "0.2.12",
-  "zip": "bundles/0.2.12.zip",
-  "checksum": "ee6260a0471051741f524f42c877c1f0592e4190c1e45d185ec3d5399a586f06",
-  "notes": "New: Stretching on the Quest tab. Pick the areas that feel tight and the stretches you want, or start a quick pick. Ironbound times each hold and tells you when to switch sides."
-}
+{"version": "0.2.12", "zip": "bundles/0.2.12.zip", "checksum": "f959df57bacf8fecbf5563e22430e714d6d8f0c59da0155db790391eb51a9401", "notes": "New: Stretching on the Quest tab. Pick the areas that feel tight and the stretches you want, or start a quick pick, and Ironbound times each hold and tells you when to switch sides. New: a countdown timer for planks and other timed moves, with a 3-2-1 start, beeps near the end and an alarm when time is up. The rest timer chimes too, and you can turn beeps off in Settings."}

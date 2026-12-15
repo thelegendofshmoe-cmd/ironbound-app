@@ -147,7 +147,8 @@ label.f{display:block;font-weight:800;margin-top:18px}label.f input{display:bloc
 .ex header select{max-width:200px;min-height:38px;font-size:14px}
 .hint{font-size:15px;color:var(--mute);margin:6px 0 10px}.hint b{color:var(--uncommon)}
 .set{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;align-items:center;margin-top:8px}
-.set.nw{grid-template-columns:28px minmax(0,1fr) 52px}.set.nw .wl{display:none}.qcard .kick{flex:1}
+.set.nw{grid-template-columns:28px minmax(0,1fr) 52px}.set.nw .wl{display:none}
+.set.tm{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 46px 52px}.set.nw.tm{grid-template-columns:28px minmax(0,1fr) 46px 52px}.chk.tmb{font-size:20px}.info.tmi{font-style:normal;font-size:12px}.qcard .kick{flex:1}
 .set .n{font-family:Cinzel,serif;font-weight:800;color:var(--mute);text-align:center}
 .set label{position:relative}.set input{width:100%;padding-right:44px;text-align:right}
 .set label span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);pointer-events:none}
@@ -165,7 +166,7 @@ label.f{display:block;font-weight:800;margin-top:18px}label.f input{display:bloc
 .demo-big{background:var(--bg);border-radius:14px;margin:12px 0}.demo-big svg{display:block;width:100%;max-height:300px}
 .steps{padding-left:22px;margin:8px 0}.steps li{margin:6px 0}.avoid{background:color-mix(in srgb,var(--red) 10%,transparent);border-left:4px solid var(--red);padding:8px 12px;border-radius:8px}
 .stbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.stbar i{display:block;height:100%;background:var(--goldd);transition:width .3s}
-.stclock{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:14px auto 12px;width:150px;height:150px;border-radius:50%;border:6px solid var(--line);text-align:center}.stclock b{font-family:Cinzel,serif;font-size:52px;line-height:1;color:var(--goldd)}.stclock span{font-size:13px;color:var(--mute);max-width:112px}.stclock.hold{border-color:var(--goldd)}.stclock.prep b{color:var(--mute)}
+.stclock{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:14px auto 12px;width:150px;height:150px;border-radius:50%;border:6px solid var(--line);text-align:center}.stclock b{font-family:Cinzel,serif;font-size:52px;line-height:1;color:var(--goldd)}.stclock span{font-size:13px;color:var(--mute);max-width:112px}.stclock.hold{border-color:var(--goldd)}.stclock.done{border-color:var(--uncommon)}.stclock.done b{color:var(--uncommon)}.tmclock b{font-size:44px}.stclock.prep b{color:var(--mute)}
 .lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);color:inherit;font-weight:700;text-decoration:none;margin-top:8px}
 .qlist .xn{background:none;border:0;padding:0;min-height:36px;text-align:left;font-weight:500;text-decoration:underline dotted;text-underline-offset:4px}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
@@ -1105,9 +1106,9 @@ function vSession(){const a=S.active,d=S.program[a.day];
    <div class="hx"><h3>${esc(x.n)} <button class="info" data-act="guide" data-id="${e.id}" aria-label="How to do ${esc(EX[e.id].n)}">i</button></h3><span class="mute small">${e.sets.length} × ${e.lo}–${e.hi}</span>
    <select data-swap="${i}" aria-label="Swap ${esc(x.n)}"><option value="">Swap exercise…</option>${alts.map(k=>`<option value="${k}">${esc(EX[k].n)}</option>`).join('')}</select></div></header>
    ${avoidHit(EXA[e.id]).length?`<p class="warnline">This one loads your ${avoidHit(EXA[e.id]).map(a=>AREAS[a].toLowerCase()).join(' and ')}. Swap it from the menu above or skip it if it doesn't feel right.</p>`:''}${!a.home&&!isY()&&(ALT[e.id]||e.orig)?`<p class="small taken">${e.orig?`Using a backup today. <button class="lnkbtn" data-act="untake" data-i="${i}">Back to ${esc(EX[e.orig].n)}</button>`:`Taken? Use for today: ${ALT[e.id].filter(k=>EX[k]).map(k=>`<button class="chip" data-act="take" data-i="${i}" data-id="${k}">${esc(EX[k].n.replace(/ \(.*\)/,''))}</button>`).join(' ')}`}</p>`:''}<p class="hint">${hint}</p><p class="small mute eff">${rirTxt(e.id)}${warmTxt(e.id,Number(e.sets[0]?.w)||0)?'<br>'+warmTxt(e.id,Number(e.sets[0]?.w)||0):''}</p>
-   ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''} ${x.home?'nw':''}"><span class="n">${j+1}</span><label class="wl"><input inputmode="decimal" data-w="${i}-${j}" value="${esc(s.w)}" aria-label="Weight set ${j+1}" placeholder="${x.bw?'0':'—'}"><span>${x.bw?'+':''}${U()}</span></label>
+   ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''} ${x.home?'nw':''} ${/seconds|minutes/.test(x.n)?'tm':''}"><span class="n">${j+1}</span><label class="wl"><input inputmode="decimal" data-w="${i}-${j}" value="${esc(s.w)}" aria-label="Weight set ${j+1}" placeholder="${x.bw?'0':'—'}"><span>${x.bw?'+':''}${U()}</span></label>
    <label><input inputmode="numeric" data-r="${i}-${j}" value="${esc(s.r)}" aria-label="Reps set ${j+1}" placeholder="${e.lo}–${e.hi}"><span>${/seconds/.test(EX[e.id].n)?'sec':/minutes/.test(EX[e.id].n)?'min':/laps/.test(EX[e.id].n)?'laps':/meters/.test(EX[e.id].n)?'m':e.id==='farmer'?'steps':'reps'}</span></label>
-   <button class="chk" data-act="done" data-k="${i}-${j}" aria-label="Complete set ${j+1}">✓</button></div>`).join('')}
+   ${/seconds|minutes/.test(x.n)?`<button class="chk tmb" data-act="tmset" data-k="${i}-${j}" aria-label="Time set ${j+1}">\u23F1</button>`:''}<button class="chk" data-act="done" data-k="${i}-${j}" aria-label="Complete set ${j+1}">✓</button></div>`).join('')}
    ${e.sets.length<maxSets(e)?`<button class="ghost add" data-act="addset" data-i="${i}">+ Add set</button>`:''}</article>`}).join('')}
   <div class="row"><button class="btn gold" data-act="finish">Complete quest</button><button class="ghost" data-act="abandon">Abandon</button></div>`}
 /* fair play: at most two extra sets per exercise, and reps, seconds, weight capped at believable numbers */
@@ -1267,7 +1268,7 @@ punch:['Sit tall, fists up by your chin.','Throw light, quick punches forward, a
 function sqInfo(id){const s=sqById(id),gid=SQG[id],g=gid&&GUIDE[gid];
   modal(`<div class="mh"><h2>${esc(s[1])}</h2><button class="ghost" data-act="close">Close</button></div><p class="kick" style="margin-top:4px">${s[2]} ${s[3]}${s[4].length?` \u00b7 uses ${s[4].map(a=>AREAS[a].toLowerCase()).join(', ')}`:''}</p>
   ${g?`${g.noAnim?'':`<div class="demo-big"><svg viewBox="${vbOf(gid)}" data-demo="${gid}" role="img" aria-label="Animated demo"></svg></div>`}<ol class="steps">${g.s.map(x=>`<li>${x}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>`
-  :`<ol class="steps">${(SQT[id]||['Move slowly and with control.','Stop if anything hurts.']).map(x=>`<li>${x}</li>`).join('')}</ol>`}<p class="small mute">Go at your own pace, and skip anything that doesn't feel right today.</p>`,true)}
+  :`<ol class="steps">${(SQT[id]||['Move slowly and with control.','Stop if anything hurts.']).map(x=>`<li>${x}</li>`).join('')}</ol>`}${tmUnit(s[3])?`<button class="btn gold" data-act="tmsq" data-id="${id}" style="margin:4px 0 10px">\u23F1 Time it \u00b7 ${sqAmt(s)} ${s[3]}</button>`:''}<p class="small mute">Go at your own pace, and skip anything that doesn't feel right today.</p>`,true)}
 const SQR={xp:20,g:5,dmg:15},SQB={xp:40,g:10,dmg:20},SQX={dmg:5,per:3,cap:9};
 /* Side quests v2: rewards match effort, targets grow with you, extras pay a third right away, weekly quest chains */
 const SQTIER={ycat:'q',ybal:'q',yjacks:'q',ycatch:'s',youtside:'t',ybike:'t',ychore:'t',yrace:'t',water:'q',breath:'q',neck:'q',chest:'q',armcircle:'q',ankle:'q',toes:'q',grip:'q',shrug:'q',calfseat:'q',wrist:'q',pushup:'t',burpee:'t',lunge:'t'};
@@ -1326,7 +1327,7 @@ function vSide(){const B=board(),T=sideToday(),done=id=>T.some(x=>x.id===id&&x.b
   <p class="small mute" style="margin:4px 0 8px">Small things, any time. Quick ones pay +${TIERS.q.xp} XP, standard +${TIERS.s.xp} and tough +${TIERS.t.xp}, plus gold. Pick any ${BOARD_PICK} of these ${B.length} to clear the board for +${SQB.xp} XP, ${COIN} ${SQB.g} and a pet treat.${S.recovery?'':' Targets grow as you get stronger.'}</p>${S.sqBoard?.plan?`<p class="small mute" style="margin:-4px 0 8px">Planned around your next quest (${esc(S.sqBoard.plan)}): nothing that tires what you\u2019re about to train.</p>`:''}${S.recovery?`<p class="small" style="margin:0 0 8px">Protecting: <b>${(S.avoid||[]).map(a=>AREAS[a]).join(', ')||'nothing yet'}</b> · <button class="xn" data-act="areaopen">${D_area||!(S.avoid||[]).length?'done':'change'}</button></p>${D_area||!(S.avoid||[]).length?`<div class="chips" style="margin-bottom:10px">${Object.entries(AREAS).map(([k,n])=>`<button class="chipb ${(S.avoid||[]).includes(k)?'on':''}" data-act="area" data-v="${k}">${n}</button>`).join('')}</div>`:''}`:''}
   <div class="chain"><span class="small"><b>Weekly chain · ${c.name}</b> ${c.done?'· complete ✓':`· clear the board on ${CHAIN_N} days for an iron chest`}</span><div class="pips">${Array.from({length:CHAIN_N},(_,k)=>`<i class="${k<c.n?'on':''}"></i>`).join('')}<span class="small mute">${Math.min(c.n,CHAIN_N)}/${CHAIN_N}</span></div>
   <span class="small"><b>All day long</b> \u00b7 side quests in 2 parts of the day: +10 XP, all 3: +20 XP more</span><div class="dayp">${Object.entries(BLK).map(([k,nm])=>`<span class="${bl.has(k)?'on':''}">${bl.has(k)?'\u2713 ':''}${nm}</span>`).join('')}</div></div>
-  ${B.map(z=>{const t=sqTier(z[0]),l=sqLvl(z[0]),a=sqAmt(z);return`<div class="sq ${done(z[0])?'ok':''}"><div><b>${z[1]}${tag(t)} <button class="info" data-act="sqinfo" data-id="${z[0]}" aria-label="How to do ${z[1]}">i</button></b><span class="small mute">${a} ${z[3]}${l?` · <span class="up">▲ from ${z[2]}</span> <button class="lnkbtn" data-act="sqease" data-id="${z[0]}">too much?</button>`:''}${z[0]==='walk'&&!done(z[0])?' · counts automatically from your walking':''}</span></div>${done(z[0])?'<span class="tick">✓ Done</span>':all?'':`<button class="btn" data-act="sqdone" data-id="${z[0]}">Done</button>`}</div>`}).join('')}
+  ${B.map(z=>{const t=sqTier(z[0]),l=sqLvl(z[0]),a=sqAmt(z);return`<div class="sq ${done(z[0])?'ok':''}"><div><b>${z[1]}${tag(t)} <button class="info" data-act="sqinfo" data-id="${z[0]}" aria-label="How to do ${z[1]}">i</button>${tmUnit(z[3])&&!done(z[0])?` <button class="info tmi" data-act="tmsq" data-id="${z[0]}" aria-label="Time ${z[1]}">\u23F1</button>`:''}</b><span class="small mute">${a} ${z[3]}${l?` · <span class="up">▲ from ${z[2]}</span> <button class="lnkbtn" data-act="sqease" data-id="${z[0]}">too much?</button>`:''}${z[0]==='walk'&&!done(z[0])?' · counts automatically from your walking':''}</span></div>${done(z[0])?'<span class="tick">✓ Done</span>':all?'':`<button class="btn" data-act="sqdone" data-id="${z[0]}">Done</button>`}</div>`}).join('')}
   ${!all?`<p class="small mute" style="margin:8px 0 0">${nDone} of ${BOARD_PICK} done</p>`:''}
   <div class="row" style="margin-top:10px">${all?(bonus?'<span class="small mute">Board cleared. New side quests tomorrow.</span>':''):`${(S.reroll[d]||0)<1&&!T.some(x=>x.b)?'<button class="ghost add" data-act="reroll">Swap for different ones</button>':''}`}</div>
   <details class="more" ${D_more?'open':''}><summary>Do something else · each pays a third of a side quest${paid>=SQX.cap?' (daily max reached)':` · ${paid}/${SQX.cap} today`}</summary><p class="small mute" style="margin:6px 0 0">For when the board isn’t your thing. Each one pays right away, about a third of a board quest, and counts as an active day. After ${SQX.cap} a day they still log, without rewards.</p><div class="sqx">${sqPool().map(z=>`<span class="sqxi"><button class="chipb" data-act="sqx" data-id="${z[0]}">${z[1]} · ${sqAmt(z)} ${z[3]}</button><button class="info" data-act="sqinfo" data-id="${z[0]}" aria-label="How to do ${z[1]}">i</button></span>`).join('')}</div></details></section>`}
@@ -1391,6 +1392,48 @@ function spec3D(h){const k=h.dataset.h3d;let G,model,pet;
 function mount3D(){if(!H3)return;const m=$('#modal'),host=(!m.hidden&&m.querySelector('[data-h3d]'))||(m.hidden?$('#view [data-h3d]'):null);
   if(!host){H3.unmount();return}const a=pend3d;pend3d=null;try{H3.mount(host,spec3D(host),a)}catch(e){console.warn(e)}}
 
+/* ---------- sounds and screen: phones only play sound after a tap, so every tap wakes the audio; one Beeps setting covers every timer ---------- */
+let stAC=null,ibWL=null;
+function audioOn(){try{const A=window.AudioContext||window.webkitAudioContext;if(A&&!stAC)stAC=new A();if(stAC&&stAC.state!=='running')stAC.resume()}catch(e){}}
+const sndOn=()=>S?.beeps!==0;
+function tone(f,d,at,v){if(!sndOn()||!stAC)return;try{const t=stAC.currentTime+(at||0),o=stAC.createOscillator(),g=stAC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(stAC.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const cueTick=()=>tone(660,.12,0,.2),cueGo=()=>{tone(880,.35);buzz(150)},
+  cueSwap=()=>{tone(784,.2);tone(784,.2,.28);buzz([150,100,150])},
+  cueEnd=()=>{tone(988,.2,0,.4);tone(988,.2,.28,.4);tone(1319,.6,.56,.4);buzz([300,120,300,120,500])},
+  cueRest=()=>{tone(784,.2);tone(1047,.4,.24);buzz([200,100,200])};
+async function wakeOn(){try{if(!ibWL&&navigator.wakeLock&&document.visibilityState==='visible'){ibWL=await navigator.wakeLock.request('screen');ibWL.addEventListener('release',()=>{ibWL=null})}}catch(e){ibWL=null}}
+function wakeOff(){if(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;try{ibWL&&ibWL.release()}catch(e){}ibWL=null}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done')))wakeOn()});
+const beepChip=()=>`<button class="chipb ${sndOn()?'on':''}" data-act="beeps" style="min-height:36px">${sndOn()?'✓ ':''}Beeps</button>`;
+/* ---------- countdown timer for anything done for time: timed sets, side quests. 3-2-1, go, beeps for the last 3 seconds, an alarm when time is up ---------- */
+let TM=null,TMT=null;
+const fmtT=s=>s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:String(s);
+const tmUnit=u=>/^(second|minute)/.test(u||'');
+function tmOpen(o){tmStop();audioOn();TM={sides:1,sideN:'Side',swapTxt:'Switch sides',...o,sec:Math.max(5,Math.min(3600,Math.round(o.sec)||30)),side:1,ph:'idle',end:0,left:0,paused:0,last:null,held:0};tmDraw()}
+function tmLeft(){return Math.max(0,Math.ceil((TM.paused?TM.left:TM.end-Date.now())/1000))}
+function tmGo(){TM.side=1;TM.held=0;TM.ph='ready';TM.end=Date.now()+3000;TM.last=null;TM.paused=0;cueTick();TM.last=3;clearInterval(TMT);TMT=setInterval(tmTick,200);wakeOn();tmDraw()}
+function tmTick(){if(!TM){clearInterval(TMT);return}if(!document.getElementById('tmBox')){tmStop();return}if(TM.paused||TM.ph==='idle'||TM.ph==='done')return;
+  const l=tmLeft(),el=document.getElementById('tmT');if(el&&el.textContent!==fmtT(l))el.textContent=fmtT(l);
+  if(l>0&&l<=3&&l!==TM.last){TM.last=l;cueTick()}
+  if(l>0)return;TM.last=null;
+  if(TM.ph==='ready'||TM.ph==='swap'){TM.ph='run';TM.end=Date.now()+TM.sec*1000;cueGo();tmDraw();return}
+  TM.held=TM.sec;if(TM.side<TM.sides){TM.side++;TM.ph='swap';TM.end=Date.now()+5000;cueSwap();tmDraw();return}
+  TM.ph='done';clearInterval(TMT);cueEnd();wakeOff();tmDraw()}
+function tmStop(){clearInterval(TMT);TMT=null;const was=TM;TM=null;if(was)wakeOff()}
+function tmCanLog(){const r=TM?.ret;if(!r||!TM.held)return false;if(r.k==='set')return !!S.active?.ex[r.i]?.sets[r.j];
+  if(r.k==='sq'){const B=board(),T=sideToday(),dn=id=>T.some(x=>x.id===id&&x.b);return B.some(z=>z[0]===r.id)&&!dn(r.id)&&B.filter(z=>dn(z[0])).length<BOARD_PICK}return false}
+function tmVal(){return TM.ret?.min?Math.max(1,Math.round(TM.held/60)):TM.held}
+function tmDraw(){if(!TM)return;const T=TM,l=T.ph==='idle'?T.sec:T.ph==='done'?0:tmLeft(),run=T.ph!=='idle'&&T.ph!=='done',step=T.ret?.min||T.sec>=300?60:T.sec>60?15:5;
+  const sub=T.ph==='idle'?(T.sides>1?`seconds each ${T.sideN.toLowerCase()} · tap Start`:'tap Start'):T.ph==='ready'?'Get ready':T.ph==='swap'?T.swapTxt:T.ph==='run'?(T.paused?'Paused':'Go!'):T.held<T.sec?`Stopped at ${fmtT(T.held)}`:'Time is up!';
+  modal(`<div id="tmBox"><div class="mh"><h2>${esc(T.label)}</h2><button class="ghost" data-act="tmclose">Close</button></div>
+  <p class="kick" style="margin-top:4px">${T.sides>1&&T.ph!=='idle'?`${T.sideN} ${T.side} of ${T.sides}`:T.what?esc(T.what):'Timer'}</p>
+  <div class="stclock tmclock ${T.ph==='run'?'hold':T.ph==='done'?'done':'prep'}" role="timer"><b id="tmT">${fmtT(l)}</b><span>${sub}</span></div>
+  ${T.ph==='idle'?`<div class="row" style="justify-content:center;gap:8px"><button class="ghost" data-act="tmadj" data-v="-${step}" aria-label="Less time">− ${step>=60?step/60+' min':step+' s'}</button><button class="ghost" data-act="tmadj" data-v="${step}" aria-label="More time">+ ${step>=60?step/60+' min':step+' s'}</button></div>`:''}
+  <div class="row" style="justify-content:center;gap:8px;margin-top:8px">${T.ph==='idle'?'<button class="btn gold" data-act="tmgo">Start</button>':run?`<button class="ghost" data-act="tmpause">${T.paused?'Resume':'Pause'}</button><button class="ghost" data-act="tmstopnow">Stop</button>`:'<button class="ghost" data-act="tmgo">Go again</button>'}
+  ${T.ph==='done'&&tmCanLog()?`<button class="btn gold" data-act="tmlog">${T.ret.k==='set'?`Log ${tmVal()} ${T.ret.min?'min':'s'} on set ${T.ret.j+1}`:'Mark it done'}</button>`:''}</div>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><span class="small mute">3, 2, 1, go, then beeps for the last 3 seconds and an alarm at the end.</span>${beepChip()}</div></div>`,true)}
+
 /* ---------- stretching: pick the areas and the stretches; Ironbound times each hold and calls the side switches ----------
    Doses follow ACSM and Harvard Health: hold 10-30 s at mild tension, about 60 s per stretch in total for lasting change, 2-3 days a week or more.
    Moving stretches (k:'m') are the warm-up before lifting; long holds belong after training or on their own. */
@@ -1436,7 +1479,7 @@ const STPRE={desk:{n:'Desk-day reset',d:'Neck, shoulders and upper back, all fro
  full:{n:'Full body',d:'One good stretch for each part of the body.',ids:['neckside','doorchest','calfwall','latstretch','childs','hipflex','hamtowel','fig4']}};
 const STPREP=5,STPO={s:0,c:1,k:2,f:3};
 function stS(){if(!S.stretch||typeof S.stretch!=='object')S.stretch={};const t=S.stretch;if(!Array.isArray(t.areas))t.areas=[];if(!Array.isArray(t.pick))t.pick=[];
-  t.areas=t.areas.filter(a=>STA[a]);t.pick=t.pick.filter(id=>STR[id]);if(![20,30,45,60].includes(t.hold))t.hold=30;if(![1,2,3].includes(t.rounds))t.rounds=1;if(t.snd===undefined)t.snd=1;return t}
+  t.areas=t.areas.filter(a=>STA[a]);t.pick=t.pick.filter(id=>STR[id]);if(![20,30,45,60].includes(t.hold))t.hold=30;if(![1,2,3].includes(t.rounds))t.rounds=1;return t}
 /* a routine runs standing first, then chair, then kneeling, then the floor, so you only get down once */
 const stOrder=ids=>[...new Set(ids)].filter(id=>STR[id]).sort((a,b)=>STPO[STR[a].p]-STPO[STR[b].p]);
 const stDose=id=>{const x=STR[id],st=stS();return x.k==='m'?`${x.r} slow reps${x.sd?' each side':''}`:`${st.hold} s${st.rounds>1?` × ${st.rounds}`:''}${x.sd?' each side':''}`};
@@ -1472,24 +1515,20 @@ function stInfo(id){const x=STR[id];if(!x)return;
   <ol class="steps">${x.s.map(s=>`<li>${s}</li>`).join('')}</ol><p class="small"><b>Where you should feel it:</b> ${x.fe}</p><p class="avoid"><b>Avoid:</b> ${x.a}</p>
   <p class="small mute">${x.k==='m'?'Smooth and controlled, a little further each rep.':'Ease in until you feel mild tension, then hold still and breathe. It should loosen as you hold.'} Stop if it hurts.</p><a class="lnk" href="${stYT(id)}" target="_blank" rel="noopener">Watch it on YouTube ↗</a>`,true)}
 /* ---------- the stretch player: a 5-second get-set, then the hold counts down; sides and rounds follow on their own ---------- */
-let SP=null,SPT=null,stWL=null,stAC=null;
-function stCue(end){try{navigator.vibrate&&navigator.vibrate(end?[120,80,120]:150)}catch(e){}
-  if(!stS().snd||!stAC)return;try{const o=stAC.createOscillator(),g=stAC.createGain(),t=stAC.currentTime;o.frequency.value=end?660:880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g).connect(stAC.destination);o.start(t);o.stop(t+.3)}catch(e){}}
-async function stWake(){try{if(SP&&!stWL&&navigator.wakeLock&&document.visibilityState==='visible'){stWL=await navigator.wakeLock.request('screen');stWL.addEventListener('release',()=>{stWL=null})}}catch(e){stWL=null}}
-function stSleep(){try{stWL&&stWL.release()}catch(e){}stWL=null}
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SP)stWake()});
+let SP=null,SPT=null;
 function stStart(v){const st=stS(),ids=v==='mine'?stOrder(st.pick):(STPRE[v]?.ids||[]).filter(id=>STR[id]);if(!ids.length)return;const plan=[];
   ids.forEach(id=>{const x=STR[id],n=x.sd?2:1,R=x.k==='m'?1:st.rounds;for(let r=1;r<=R;r++)for(let s=1;s<=n;s++)plan.push({id,r,R,s,n})});
-  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC&&!stAC)stAC=new AC();stAC&&stAC.resume&&stAC.resume()}catch(e){}
-  SP={plan,i:-1,v,label:v==='mine'?'My routine':STPRE[v].n,ids,done:new Set(),steps:0,t0:Date.now(),paused:0,left:0};stGo(0);clearInterval(SPT);SPT=setInterval(stTick,250);stWake()}
-function stGo(i){const s=SP.plan[i],prev=SP.plan[i-1];SP.i=i;SP.paused=0;if(STR[s.id].k==='m'){SP.ph='reps';SP.end=0}else{SP.ph='prep';SP.sw=!!prev&&prev.id===s.id?(s.n>1?'Switch sides':'Next round'):'';SP.end=Date.now()+STPREP*1000}stDraw()}
+  audioOn();
+  SP={plan,i:-1,v,label:v==='mine'?'My routine':STPRE[v].n,ids,done:new Set(),steps:0,t0:Date.now(),paused:0,left:0};stGo(0);clearInterval(SPT);SPT=setInterval(stTick,250);wakeOn()}
+function stGo(i){const s=SP.plan[i],prev=SP.plan[i-1];SP.i=i;SP.paused=0;SP.last=null;if(STR[s.id].k==='m'){SP.ph='reps';SP.end=0}else{SP.ph='prep';SP.sw=!!prev&&prev.id===s.id?(s.n>1?'Switch sides':'Next round'):'';SP.end=Date.now()+STPREP*1000}stDraw()}
 function stLeft(){return Math.max(0,Math.ceil(((SP.paused?SP.left:SP.end-Date.now()))/1000))}
 function stTick(){if(!SP){clearInterval(SPT);return}if(!document.getElementById('stPlayer')){stStop();toast('Stretch session stopped.');return}if(SP.paused||SP.ph==='reps')return;
   const l=stLeft(),el=document.getElementById('stT');if(el&&el.textContent!==String(l))el.textContent=l;
-  if(l>0)return;if(SP.ph==='prep'){SP.ph='hold';SP.end=Date.now()+stS().hold*1000;stCue();stDraw()}else{stCue(true);stStep()}}
+  if(l>0&&l<=3&&l!==SP.last){SP.last=l;cueTick()}
+  if(l>0)return;SP.last=null;if(SP.ph==='prep'){SP.ph='hold';SP.end=Date.now()+stS().hold*1000;cueGo();stDraw()}else{const nx=SP.plan[SP.i+1];if(nx&&nx.id===SP.plan[SP.i].id)cueSwap();else cueEnd();stStep()}}
 function stStep(){const s=SP.plan[SP.i];SP.steps++;SP.done.add(s.id);stNext()}
 function stNext(){if(SP.i+1>=SP.plan.length){stFinish(true);return}stGo(SP.i+1)}
-function stStop(){clearInterval(SPT);SPT=null;SP=null;stSleep()}
+function stStop(){clearInterval(SPT);SPT=null;SP=null;wakeOff()}
 function stDraw(){if(!SP)return;const s=SP.plan[SP.i],x=STR[s.id],N=SP.plan.length,st=stS(),mv=SP.ph==='reps',
   side=s.n>1?(s.s===1?'First side':'Other side'):'',rnd=s.R>1?`Round ${s.r} of ${s.R}`:'',tag=[side,rnd].filter(Boolean).join(' · '),nx=SP.plan[SP.i+1];
   modal(`<div id="stPlayer"><div class="mh"><h2>${esc(SP.label)}</h2><button class="ghost" data-act="stend">End</button></div>
@@ -1498,7 +1537,7 @@ function stDraw(){if(!SP)return;const s=SP.plan[SP.i],x=STR[s.id],N=SP.plan.leng
   <div class="stclock ${SP.ph}" role="timer" aria-live="off">${mv?`<b>${x.r}</b><span>slow reps${s.n>1?(s.s===1?', then switch sides':' on this side'):''}</span>`:`<b id="stT">${stLeft()}</b><span>${SP.ph==='prep'?(SP.sw||'Get into position'):'seconds · hold and breathe'}</span>`}</div>
   <div class="row" style="justify-content:center;gap:8px">${SP.i>0?'<button class="ghost" data-act="stprev">◀ Back</button>':''}${mv?'<button class="btn gold" data-act="stnext">Done ▶</button>':`<button class="ghost" data-act="stpause">${SP.paused?'Resume':'Pause'}</button><button class="ghost" data-act="stnext">Skip ▶</button>`}</div>
   <ol class="steps">${x.s.map(t=>`<li>${t}</li>`).join('')}</ol><p class="small" style="margin:6px 0"><b>Feel it:</b> ${x.fe}</p><p class="avoid"><b>Avoid:</b> ${x.a}</p>
-  <div class="row" style="justify-content:space-between;margin-top:10px"><span class="small mute">${nx?`Next: ${nx.id===s.id?'other side':esc(STR[nx.id].n)}`:'Last one'}</span><button class="chipb ${st.snd?'on':''}" data-act="stsnd" style="min-height:36px">${st.snd?'✓ ':''}Beeps</button></div></div>`,true)}
+  <div class="row" style="justify-content:space-between;margin-top:10px"><span class="small mute">${nx?`Next: ${nx.id===s.id?'other side':esc(STR[nx.id].n)}`:'Last one'}</span>${beepChip()}</div></div>`,true)}
 function stFinish(full){if(!SP)return;const P=SP,half=P.steps>=Math.ceil(P.plan.length/2),mins=Math.max(1,Math.round((Date.now()-P.t0)/60000));stStop();
   if(!full&&!half){closeModal();toast('Stretch ended. Finish at least half of a routine to log it.');return}
   const d=today(),ids=[...P.done],hit=new Set(ids.flatMap(id=>STR[id].ar)),mineA=P.v==='mine'?stS().areas.filter(a=>hit.has(a)):[],ar=mineA.map(a=>STA[a]);S.stretchLog=(S.stretchLog||[]).concat({d,ids,m:mins}).slice(-300);
@@ -1547,13 +1586,14 @@ function settingsModal(){if(!TD)TD={goal:S.hero.goal,days:S.hero.days,exp:S.hero
   <h3>Units</h3><div class="chips">${ch('units','lb','lb')}${ch('units','kg','kg')}</div><p class="small mute">Switching units converts your past weights, weigh-ins and records.</p>`}
   <button class="btn gold" data-act="applyTraining" ${same?'disabled':''}>Update my plan</button>${S.active?'<p class="small mute">Updating ends the quest in progress.</p>':''}
   ${isY()?`<h3>Name in the guild</h3><p class="small mute" style="margin-top:0">${S.hero.showName?`Guildmates see the name ${esc(S.hero.name)}.`:`Guildmates see “Young ${CLS[S.hero.cls].n}” instead of your hero’s name.`}</p><button class="ghost" data-act="yname">${S.hero.showName?'Hide my name':'Show my name (ask a parent)'}</button>`:''}
+  <h3>Sound</h3><p class="small mute" style="margin-top:0">Beeps and a buzz for timed sets, side quests, stretch holds and the end of a rest.</p><div class="chips"><button class="chipb ${sndOn()?'on':''}" data-act="beeps" data-v="set">${sndOn()?'\u2713 ':''}Timer beeps</button></div>
   <h3>Character</h3><button class="ghost" data-act="editLook">Change appearance, race or class</button>
   <h3>Backup</h3><p class="small mute" style="margin-top:0">${NATIVE?(acctOn()?`Saved online to ${esc(GN.account().email)}.`:'Saved on this phone only. Make an account so your hero comes back if the phone is lost.'):dbDoc?'Progress saves to your Claude account automatically.':'Progress is saved in this browser. Copy a backup now and then.'}</p>${NATIVE?'<button class="btn" data-act="acctOpen" style="margin-bottom:8px">Online save</button>':''}
   <div class="row"><button class="ghost" data-act="export">Copy backup</button><button class="ghost" data-act="showImport">Restore</button><button class="ghost danger" data-act="reset">Start over</button></div><div id="io"></div>`,true)}
 
 let restT=null,restEnd=0,restLen=90;
 function rest(sec){restLen=sec;restEnd=Date.now()+sec*1000;$('#rest').hidden=false;clearInterval(restT);tick();restT=setInterval(tick,500)}
-function tick(){const left=Math.max(0,Math.round((restEnd-Date.now())/1000));$('#restTxt').textContent=left?`Rest ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Rested — next set!';$('#restFill').style.width=Math.min(100,left/restLen*100)+'%';if(!left)clearInterval(restT)}
+function tick(){const left=Math.max(0,Math.round((restEnd-Date.now())/1000));$('#restTxt').textContent=left?`Rest ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Rested — next set!';$('#restFill').style.width=Math.min(100,left/restLen*100)+'%';if(!left){clearInterval(restT);cueRest()}}
 
 /* ---------- actions ---------- */
 function checkAch(){const got=[],give=id=>{if(!S.ach[id]){S.ach[id]=today();got.push(id)}};const q=S.logs.length,L=lvl(S.xp),b=bests(S.logs);
@@ -1602,8 +1642,8 @@ document.addEventListener('change',ev=>{const t=ev.target;
     if(!S.active.home&&sl){sl.id=t.value;sl.lo=ns.lo;sl.hi=ns.hi}Object.assign(e,{id:t.value,lo:ns.lo,hi:ns.hi,sug:g,sets:e.sets.map(()=>({w:g.w,r:'',done:false}))});save();render()}});
 
 const keep=fn=>{const y=scrollY;fn();scrollTo(0,y)};
-document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP)return;closeModal();return}
-  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;
+document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;closeModal();return}
+  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;audioOn();
   /* creator */
   if(act==='race'){D.look.race=v;D.look.skin=Math.min(D.look.skin,RACES[v].skins.length-1);if(v==='dwarf'&&D.look.beard===0)D.look.beard=3;keep(render)}
   if(act==='cdye'){cdye=v;keep(render);return}
@@ -1731,7 +1771,19 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP)return;c
   if(SP&&act==='stnext'){if(SP.ph==='reps')stStep();else stNext()}
   if(SP&&act==='stprev'&&SP.i>0)stGo(SP.i-1);
   if(SP&&act==='stend')stFinish(false);
-  if(act==='stsnd'){const st=stS();st.snd=st.snd?0:1;save();if(SP)stDraw()}
+  if(act==='beeps'){S.beeps=sndOn()?0:1;save();if(sndOn())tone(880,.15);if(SP)stDraw();else if(TM)tmDraw();else if(v==='set')settingsModal()}
+  /* countdown timer */
+  if(act==='tmset'&&S.active){const [i,j]=b.dataset.k.split('-').map(Number),e=S.active.ex[i];if(!e||!e.sets[j])return;const n=EX[e.id].n,min=/minutes/.test(n),inp=document.querySelector(`[data-r="${i}-${j}"]`),val=Number(inp?.value)||Number(e.sets[j].r)||e.lo;
+    tmOpen({sec:min?val*60:val,label:exNm(e.id),what:`Set ${j+1} of ${e.sets.length} \u00b7 aim for ${e.lo}\u2013${e.hi} ${min?'min':'s'}${/each side/.test(n)?' each side':''}`,sides:/each side/.test(n)?2:1,ret:{k:'set',i,j,min}})}
+  if(act==='tmsq'){const q=sqById(b.dataset.id);if(!q||!tmUnit(q[3]))return;const u=q[3],a=sqAmt(q),ft=/foot/.test(u),wy=/way/.test(u);
+    tmOpen({sec:/^minute/.test(u)?a*60:a,label:q[1],what:`${a} ${u}`,sides:/each/.test(u)?2:1,sideN:ft?'Foot':wy?'Direction':'Side',swapTxt:ft?'Switch feet':wy?'Switch direction':'Switch sides',ret:{k:'sq',id:q[0]}})}
+  if(act==='tmgo'&&TM)tmGo();
+  if(act==='tmclose'){tmStop();closeModal()}
+  if(act==='tmadj'&&TM?.ph==='idle'){TM.sec=Math.max(5,Math.min(3600,TM.sec+Number(v)));tmDraw()}
+  if(act==='tmpause'&&TM&&TM.ph!=='idle'&&TM.ph!=='done'){if(TM.paused){TM.end=Date.now()+TM.left;TM.paused=0}else{TM.left=Math.max(0,TM.end-Date.now());TM.paused=1}tmDraw()}
+  if(act==='tmstopnow'&&TM){if(TM.ph==='run')TM.held=Math.max(0,TM.sec-tmLeft());else if(TM.ph==='ready')TM.held=0;TM.ph='done';TM.paused=0;clearInterval(TMT);wakeOff();tmDraw()}
+  if(act==='tmlog'&&TM){const r=TM.ret,ok=tmCanLog(),val=tmVal();tmStop();closeModal();if(!ok)return;
+    if(r.k==='set'){S.active.ex[r.i].sets[r.j].r=String(val);save();keep(render);toast(`Set ${r.j+1}: ${val} ${r.min?'min':'s'} filled in. Tap \u2713 to finish the set.`)}else{completeSide(r.id);keep(render)}}
   if(act==='pt'){npcReact('pt','Interact');const d=today(),t=S.tavern[d]||(S.tavern[d]={});if(t.pt)return;t.pt=1;t.note=($('#ptNote')?.value||'').trim().slice(0,80);grant(60,15,'PT session logged');keep(render)}
   if(act==='rest'){npcReact('rest','Interact');const d=today(),t=S.tavern[d]||(S.tavern[d]={});if(t.rest)return;t.rest=1;if(S.pet){const P=pd(S.pet);P.fed=Math.max(P.fed||0,Date.now()-36e5*8)}grant(15,0,'A good rest');keep(render)}
   if(act==='buytreat'){npcReact('treat','Interact');const c=v==='f'?35:10;if(S.gold<c)return;S.gold-=c;if(v==='f')S.feasts++;else S.treats++;save();keep(render);toast(v==='f'?'<b>Hearty feast</b> packed.':'<b>Treat</b> in your pocket.')}
