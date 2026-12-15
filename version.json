@@ -1,6 +1,6 @@
 {
-  "version": "0.2.11",
-  "zip": "bundles/0.2.11.zip",
-  "checksum": "4c8ae28ed5ee269ff1134256e6b7da5d02cf151444e17587b881bff63c2a6e99",
-  "notes": "Gets the app ready for Sign in with Google. The Continue with Google button appears once you install the new app build."
+  "version": "0.2.12",
+  "zip": "bundles/0.2.12.zip",
+  "checksum": "ee6260a0471051741f524f42c877c1f0592e4190c1e45d185ec3d5399a586f06",
+  "notes": "New: Stretching on the Quest tab. Pick the areas that feel tight and the stretches you want, or start a quick pick. Ironbound times each hold and tells you when to switch sides."
 }
