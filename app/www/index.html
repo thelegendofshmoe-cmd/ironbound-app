@@ -165,6 +165,7 @@ label.f{display:block;font-weight:800;margin-top:18px}label.f input{display:bloc
 .ex header{flex-wrap:nowrap}.ex .hx{flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.ex .hx h3{flex:none}
 .demo-big{background:var(--bg);border-radius:14px;margin:12px 0}.demo-big svg{display:block;width:100%;max-height:300px}
 .steps{padding-left:22px;margin:8px 0}.steps li{margin:6px 0}.avoid{background:color-mix(in srgb,var(--red) 10%,transparent);border-left:4px solid var(--red);padding:8px 12px;border-radius:8px}
+.bwk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:70px;margin:6px 0 8px}.bwk div{display:flex;flex-direction:column;align-items:center;min-width:0}.bwk b{flex:1;width:60%;display:flex;align-items:flex-end}.bwk i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--goldd)}.bwk i.z{background:var(--line)}.bwk em{font-style:normal;font-size:11px;color:var(--mute);height:14px;line-height:14px}.bwk span{font-size:11px;color:var(--mute);margin-top:3px}.bwk .td span{color:var(--goldd);font-weight:700}
 .stbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.stbar i{display:block;height:100%;background:var(--goldd);transition:width .3s}
 .stclock{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:14px auto 12px;width:150px;height:150px;border-radius:50%;border:6px solid var(--line);text-align:center}.stclock b{font-family:Cinzel,serif;font-size:52px;line-height:1;color:var(--goldd)}.stclock span{font-size:13px;color:var(--mute);max-width:112px}.stclock.hold{border-color:var(--goldd)}.stclock.done{border-color:var(--uncommon)}.stclock.done b{color:var(--uncommon)}.tmclock b{font-size:44px}.stclock.prep b{color:var(--mute)}
 .lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);color:inherit;font-weight:700;text-decoration:none;margin-top:8px}
@@ -784,14 +785,17 @@ function bests(logs){const b={};logs.forEach(l=>l.ex.forEach(e=>e.sets.forEach(s
 function repBests(logs){const b={};logs.forEach(l=>l.ex.forEach(e=>e.sets.forEach(s=>{if(!(s.w>0)&&s.r>0&&s.r<=repCap(e.id)&&s.r>(b[e.id]||0))b[e.id]=s.r})));return b}
 const volume=logs=>logs.reduce((a,l)=>a+l.ex.reduce((b,e)=>EX[e.id]?.t==='core'||EX[e.id]?.t==='cond'?b:b+e.sets.reduce((c,s)=>c+s.w*s.r,0),0),0);
 function weekKey(s){const d=parseD(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}
-function activeByWeek(){const ds=new Set();S.logs.forEach(l=>ds.add(l.date));Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin())ds.add(d)});(S.side||[]).forEach(x=>ds.add(x.d));const rw={};Object.entries(S.tavern||{}).sort().forEach(([d,t])=>{if(t.pt)ds.add(d);else if(t.rest&&!ds.has(d)&&!rw[weekKey(d)]){rw[weekKey(d)]=1;ds.add(d)}});
+function activeByWeek(){const ds=new Set();S.logs.forEach(l=>ds.add(l.date));Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin())ds.add(d)});(S.side||[]).forEach(x=>ds.add(x.d));bLog().forEach(x=>ds.add(x.d));const rw={};Object.entries(S.tavern||{}).sort().forEach(([d,t])=>{if(t.pt)ds.add(d);else if(t.rest&&!ds.has(d)&&!rw[weekKey(d)]){rw[weekKey(d)]=1;ds.add(d)}});
   const c={};ds.forEach(d=>{const k=weekKey(d);c[k]=(c[k]||0)+1});return c}
 function weekProg(){return S.recovery?activeByWeek():weekCounts()}
 function weekCounts(){const c={},gym=new Set();S.logs.forEach(l=>{const k=weekKey(l.date);c[k]=(c[k]||0)+1;gym.add(l.date)});
-  const wd={};Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin()&&!gym.has(d)){const k=weekKey(d);wd[k]=(wd[k]||0)+1}});
+  const xd=new Set(),wd={};Object.entries(walkDays()).forEach(([d,m])=>{if(m>=wMin()&&!gym.has(d))xd.add(d)});Object.entries(bDays()).forEach(([d,m])=>{if(m>=BMIN&&!gym.has(d))xd.add(d)});
+  xd.forEach(d=>{const k=weekKey(d);wd[k]=(wd[k]||0)+1});
   Object.entries(wd).forEach(([k,n])=>c[k]=(c[k]||0)+Math.min(n,WALK.wk));return c}
 /* ---------- travel log: walks count toward progress ---------- */
 const WALK={cap:120,min:30,minSync:70,wk:2,spm:100};  // rewarded minutes per day, minutes that make a walk day, walk days per week that count, steps per minute
+const BMIN=10;function bLog(){return Array.isArray(S?.burstLog)?S.burstLog:[]}
+function bDays(){const o={};bLog().forEach(x=>o[x.d]=(o[x.d]||0)+(x.m||0));return o}
 function walkDays(){const o={};(S.walks||[]).forEach(w=>o[w.d]=(o[w.d]||0)+w.m);return o}
 function walkCredit(d){return(S.walks||[]).filter(w=>w.d===d).reduce((a,w)=>a+(w.c||0),0)}
 function vWalk(){const d=today(),wd=walkDays(),m=wd[d]||0,cr=walkCredit(d),wk=weekKey(today()),days=[...Array(7)].map((_,i)=>{const x=parseD(wk);x.setDate(x.getDate()+i);return ymd(x)}),
@@ -1071,7 +1075,7 @@ function vQuest(){
   if(S.active&&!S.program?.[S.active.day]){S.active=null;$('#rest').hidden=true;save()}/* the plan changed under an unfinished quest */
   if(S.active)return vSession();
   const di=S.next%S.program.length,d0=S.program[di],home=S.where==='home'&&!isY(),d=home?homeDay(d0):d0;const wc=weekProg()[weekKey(today())]||0;
-  const order=qOrder(),sec={side:vSide(),boss:vBossCard(),main:vMain(),walk:vWalk(),stretch:vStretch()};return order.map((k,i)=>sec[k].replace('<!--MV-->',moveBtns(k,i,order.length))).join('')+vFoot()
+  const order=qOrder(),sec={side:vSide(),boss:vBossCard(),main:vMain(),walk:vWalk(),stretch:vStretch(),burst:vBurst()};return order.map((k,i)=>sec[k].replace('<!--MV-->',moveBtns(k,i,order.length))).join('')+vFoot()
   function vMain(){return `<div class="qsec">${S.recovery?`<section class="card"><p class="kick">Recovery mode is on</p><p style="margin:6px 0 0">Your weekly goal counts <b>active days</b>: any side quest or PT session you log, plus one rest day a week. The gym quest below is waiting whenever you're cleared to lift.</p></section>`:''}<section class="card qcard"><div class="row" style="justify-content:space-between;align-items:start"><p class="kick">Next quest · ${esc(d.name)} · ${(GOALS[S.hero.goal]||YGOALS[S.hero.goal]||GOALS.muscle).n} · this week ${wc}/${S.hero.days}${S.recovery?' active days':isY()?'':` · campaign week ${blockWeek()} of ${BLOCK}`}</p><!--MV--></div><h1>${QN[d.name]||esc(d.name)}</h1>
   ${isDeload()?'<p class="small" style="margin:4px 0 0"><b>Rest at the Inn week:</b> lighter on purpose so you recover and come back stronger. <button class="lnkbtn" data-act="skipdeload">Skip it this time</button></p>':isComeback()&&!S.recovery?'<p class="small" style="margin:4px 0 0"><b>Welcome back:</b> your first quest starts 10% lighter.</p>':''}
   ${isY()?'':`<div class="seg" style="margin:10px 0 4px"><button class="${home?'':'on'}" data-act="where" data-v="gym">Gym</button><button class="${home?'on':''}" data-act="where" data-v="home">Home \u00b7 no equipment</button></div>`}${home?'<p class="small mute" style="margin:6px 0 0">Same quest, bodyweight versions. Same XP, loot and boss damage.</p>':''}
@@ -1086,7 +1090,7 @@ function vQuest(){
   ${[['Legs','legs'],['Push','push'],['Pull','pull'],['Core & conditioning','core','cond']].map(([n,...ts])=>`<h3>${n}</h3><div class="lib">${Object.keys(EX).filter(k=>ts.includes(EX[k].t)&&GUIDE[k]?.p&&!GUIDE[k].noAnim&&k!=='hplank'&&(isY()?EX[k].bw:!EX[k].y)).map(k=>`<button data-act="guide" data-id="${k}"><svg viewBox="${vbOf(k)}" data-still="${k}" aria-hidden="true"></svg>${esc(EX[k].n)}</button>`).join('')}</div>`).join('')}</details>`}}
 function vForge(sp,g){return `<section class="card"><h2>Blacksmith</h2><p class="small mute" style="margin-top:4px">Melt 3 spare items of one rarity into a random item of the next rarity. The weakest spares go first.</p>
   ${Object.entries(REF).map(([r,[nx,cost]])=>{const n=sp.filter(i=>i.r===r).length,locked=RORD.indexOf(nx)<RORD.indexOf(rcap()),ok=n>=3&&g>=cost&&!locked;return `<div class="bt"><div><b><span class="${r}">${cap(r)}</span> → <span class="${nx}">${cap(nx)}</span></b><div class="small mute">${locked?`Unlocks at level ${RCAPL.find(x=>x[1]===nx)[0]}`:`You have ${n} spare · costs 3 items + ${COIN} ${cost}`}</div></div><button class="${ok?'btn':'ghost'}" data-act="reforge" data-v="${r}" ${ok?'':'disabled'}>Reforge</button></div>`}).join('')}</section>`}
-function qOrder(){const K=['side','boss','main','stretch','walk'],o=Array.isArray(S.qorder)?S.qorder.filter(k=>K.includes(k)):[];K.forEach(k=>{if(o.includes(k))return;const m=o.indexOf('main');if(k==='stretch'&&m>=0)o.splice(m+1,0,k);else o.push(k)});return o}
+function qOrder(){const K=['side','boss','main','burst','stretch','walk'],o=Array.isArray(S.qorder)?S.qorder.filter(k=>K.includes(k)):[];K.forEach(k=>{if(o.includes(k))return;const af=k==='burst'?'main':k==='stretch'?(o.includes('burst')?'burst':'main'):'',m=af?o.indexOf(af):-1;if(m>=0)o.splice(m+1,0,k);else o.push(k)});return o}
 const moveBtns=(k,i,n)=>`<span class="mv">${i>0?`<button data-act="qmove" data-k="${k}" data-d="-1" aria-label="Move up">\u25B2</button>`:''}${i<n-1?`<button data-act="qmove" data-k="${k}" data-d="1" aria-label="Move down">\u25BC</button>`:''}</span>`;
 function homeDay(d){const used=new Set();return{name:d.name,slots:d.slots.map(sl=>{const opts=HOMEMAP[sl.id]||(EX[sl.id].home?[sl.id]:['hplank']);const id=opts.find(o=>!used.has(o))||opts[0];used.add(id);return slot(isY()?id:hRung(id),S.hero.goal,S.hero.exp)}).filter((s,i,a)=>a.findIndex(x=>x.id===s.id)===i)}}
 const altTxt=id=>ALT[id]&&!isY()?`<p class="small"><b>If it's taken:</b> ${ALT[id].filter(k=>EX[k]).map(k=>esc(EX[k].n.replace(/ \(.*\)/,''))).join(', ')}.</p>`:'';
@@ -1337,11 +1341,12 @@ function bossWeek(){const wk=weekKey(today()),B=BOSSES[hash(wk)%BOSSES.length],h
   S.side.filter(x=>weekKey(x.d)===wk).forEach(x=>dmg+=x.id==='_clear'?SQB.dmg:x.dm!=null?x.dm:x.x?SQX.dmg:SQR.dmg);
   Object.entries(S.tavern).forEach(([d,t])=>{if(weekKey(d)===wk&&t.pt)dmg+=30});
   (S.walks||[]).forEach(w=>{if(weekKey(w.d)===wk)dmg+=Math.floor((w.c||0)/2)});
+  bLog().forEach(x=>{if(weekKey(x.d)===wk)dmg+=x.dm||0});Object.keys(S.burstBonus||{}).forEach(d=>{if(weekKey(d)===wk)dmg+=BDAY.dmg});
   dmg=Math.round(dmg*bb);const st=S.boss[wk]||{};return{wk,...B,hp,dmg:Math.min(dmg,hp),dead:dmg>=hp,claimed:!!st.claimed,seen:st.seen||0}}
 function vBossCard(){const b=bossWeek(),pc=100-b.dmg/b.hp*100;
   return `<section class="card boss"><div class="row" style="justify-content:space-between;align-items:start"><div><p class="kick">Boss of the week <!--MV--></p><h2>${b.n}</h2></div>${b.dead?(b.claimed?'<span class="tg dup">Defeated</span>':'<span class="tg up">Defeated! Claim loot</span>'):''}</div>
   <div class="hp"><i style="width:${pc.toFixed(1)}%"></i><span>${num(b.hp-b.dmg)} / ${num(b.hp)} HP</span></div>
-  <p class="small mute" style="margin:6px 0 10px">Every set you finish hits for 10, PRs crit for 50, side quests for ${SQR.dmg}, PT sessions for 30 and walks for 1 every 2 minutes. Beat it by Sunday night for a gilded chest and ${COIN} 100.</p>
+  <p class="small mute" style="margin:6px 0 10px">Every set you finish hits for 10, PRs crit for 50, side quests for ${SQR.dmg}, PT sessions for 30, quick bursts for 4 a minute and walks for 1 every 2 minutes. Beat it by Sunday night for a gilded chest and ${COIN} 100.</p>
   <button class="btn" data-act="boss">Enter the dungeon</button></section>`}
 let bossKill=false,bossReplay=null;
 function bossModal(){const b=bossWeek(),fresh=b.dmg-b.seen,pc=100-b.dmg/b.hp*100;bossKill=fresh>0&&b.dead;
@@ -1403,8 +1408,8 @@ const cueTick=()=>tone(660,.12,0,.2),cueGo=()=>{tone(880,.35);buzz(150)},
   cueEnd=()=>{tone(988,.2,0,.4);tone(988,.2,.28,.4);tone(1319,.6,.56,.4);buzz([300,120,300,120,500])},
   cueRest=()=>{tone(784,.2);tone(1047,.4,.24);buzz([200,100,200])};
 async function wakeOn(){try{if(!ibWL&&navigator.wakeLock&&document.visibilityState==='visible'){ibWL=await navigator.wakeLock.request('screen');ibWL.addEventListener('release',()=>{ibWL=null})}}catch(e){ibWL=null}}
-function wakeOff(){if(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;try{ibWL&&ibWL.release()}catch(e){}ibWL=null}
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done')))wakeOn()});
+function wakeOff(){if(SP||BP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;try{ibWL&&ibWL.release()}catch(e){}ibWL=null}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(SP||BP||(TM&&TM.ph!=='idle'&&TM.ph!=='done')))wakeOn()});
 const beepChip=()=>`<button class="chipb ${sndOn()?'on':''}" data-act="beeps" style="min-height:36px">${sndOn()?'✓ ':''}Beeps</button>`;
 /* ---------- countdown timer for anything done for time: timed sets, side quests. 3-2-1, go, beeps for the last 3 seconds, an alarm when time is up ---------- */
 let TM=null,TMT=null;
@@ -1546,6 +1551,111 @@ function stFinish(full){if(!SP)return;const P=SP,half=P.steps>=Math.ceil(P.plan.
   modal(`<p class="kick">${esc(P.label)}</p><h2>Nicely done</h2><p>${ids.length} stretch${ids.length===1?'':'es'} in about ${mins} min${ar.length?`, for your ${ar.join(', ').toLowerCase()}`:''}.</p>
   <p class="small mute">${first?'Logged as today’s mobility session.':'Logged. You already had today’s mobility reward.'} Stretching most days is what makes it stick.</p><button class="btn gold" data-act="stdone">Close</button>`);keep(render)}
 
+/* ---------- quick bursts: 2 to 5 minute exercise snacks for busy days ----------
+   Short, hard bursts spread through the day raise fitness and leg strength: e.g. Jenkins 2019 (three 20 s stair climbs, three times a day, 6 weeks)
+   and the VILPA studies (1 to 2 minute bursts in daily life). Each minute is one move: work, then rest. Moves climb the same bodyweight ladders as
+   home workouts, but burst rungs live in S.burst.lv so bursts never change the home plan. Rewards stay small so full workouts remain the main event. */
+const BMV={
+b_march:{n:'High-knee march',t:['knee','hip'],s:['Stand tall and march in place, driving each knee up to hip height.','Pump your arms and go as fast as you can while staying in control.','No jumping needed, so it\u2019s fine in an apartment.'],a:'Leaning back, or letting your knees drop low as you tire.'},
+b_jacks:{n:'Jumping jacks',t:['knee','ankle','hip'],s:['Stand tall, feet together, arms at your sides.','Jump your feet wide while your arms go up overhead, then jump back.','Keep a quick, steady rhythm.'],a:'Landing flat-footed and heavy. Stay light on the balls of your feet.'},
+b_knees:{n:'Fast high knees',t:['knee','ankle','hip'],s:['Run in place, bringing your knees up toward hip height.','Stay on the balls of your feet and pump your arms.','Go hard for the whole work time.'],a:'Landing heavy on your heels.'},
+b_sqjump:{n:'Squat jumps',t:['knee','ankle','hip'],s:['Feet shoulder-width, squat down to about parallel.','Jump straight up, land softly with bent knees and go straight into the next squat.','Pause at the top whenever you need to.'],a:'Landing with straight legs or knees caving in.'},
+b_burpee:{n:'Burpees',t:['knee','hip','ankle','wrist','shoulder','back'],s:['Squat down and put your hands on the floor.','Jump or step your feet back to a plank, then back in.','Stand and jump up with your arms overhead.'],a:'Letting your hips sag in the plank part.'},
+b_sitstand:{n:'Chair sit-to-stands',t:['knee','hip'],s:['Sit on the front half of a sturdy chair, feet flat and hip-width apart.','Stand up without using your hands, then sit back down slowly.','Keep a steady pace.'],a:'Dropping into the chair. Lower yourself under control.'},
+b_sitslow:{n:'Slow sit-to-stands',t:['knee','hip'],s:['Same as a sit-to-stand, with your arms crossed on your chest.','Take 3 seconds to sit down, just touch the seat, then stand up fast.'],a:'Resting on the chair between reps.'},
+b_sitone:{n:'One-leg chair stands',sd:1,t:['knee','hip'],s:['Sit on the front of a chair with one foot flat and the other leg out in front.','Stand up on the one leg, a hand on the desk for balance if you need it, then sit back down slowly.','Switch legs when Ironbound tells you.'],a:'Your knee caving inward. Go back to two legs if it does.'},
+b_counterpush:{n:'Counter push-ups',t:['shoulder','wrist'],s:['Hands on a counter or sturdy desk edge, a bit wider than your shoulders.','Walk your feet back so your body is one straight line, lower your chest to the edge and push back.','The lower the surface, the harder it gets.'],a:'Hips sagging, or a desk that can slide.'},
+b_chairpush:{n:'Chair push-ups',t:['shoulder','wrist'],s:['Push a sturdy chair against a wall so it can\u2019t move, and put your hands on the seat.','Body straight from head to heels, lower your chest to the seat and push back.'],a:'A chair with wheels, or one that can tip.'},
+b_calf:{n:'Calf raises',t:['ankle'],s:['Stand tall holding a desk or wall.','Rise up onto your toes as high as you can, pause, then lower slowly.'],a:'Bouncing at the bottom.'},
+b_calf1:{n:'One-leg calf raises',sd:1,t:['ankle'],s:['Stand on one foot holding a desk or wall, the other foot tucked behind.','Rise onto your toes, pause, then lower slowly.','Switch feet when Ironbound tells you.'],a:'Bouncing, or rolling onto the outside of your foot.'}};
+const BLAD={b_march:'b_jacks',b_jacks:'b_knees',b_knees:'b_sqjump',b_sqjump:'b_burpee',b_sitstand:'b_sitslow',b_sitslow:'b_sitone',b_counterpush:'b_chairpush',b_calf:'b_calf1'};
+const BUP={...HLADDER,...BLAD},BDN=Object.fromEntries(Object.entries(BUP).map(([a,b])=>[b,a]));
+const BTAG={bwsquat:['knee','hip'],splitsq:['knee','hip'],glutebr:['hip','back'],slbridge:['hip','back'],pushup:['shoulder','wrist'],pike:['shoulder','wrist'],doorrow:['shoulder','elbow'],hplank:['shoulder','back'],legraise:['back','hip']};
+const BKIND={
+ legs:{n:'Leg burst',d:'Squats, split squats and bridges. Leg bursts are the best-studied kind.',mv:['bwsquat','splitsq','glutebr'],w:40},
+ upper:{n:'Upper burst',d:'Push-ups, doorframe rows and pike push-ups.',mv:['pushup','doorrow','pike'],w:40},
+ core:{n:'Core burst',d:'Planks and holds.',mv:['hplank','hsideplank','hollow'],w:30},
+ heart:{n:'Heart burst',d:'20 seconds hard, 40 easy, to get your heart rate up. Stairs nearby? Climbing them fast counts too.',mv:['b_march'],w:20},
+ full:{n:'Whole body',d:'One leg, one push and one core move.',mv:['bwsquat','pushup','hplank'],w:40},
+ desk:{n:'Desk break',d:'No floor and no sweat: chair stands, counter push-ups and calf raises.',mv:['b_sitstand','b_counterpush','b_calf'],w:40}};
+const BLENS=[2,3,5],BRW={xp:5,g:1,dmg:4,cap:4},BDAY={n:3,xp:20,g:5,dmg:10};
+const bOk=id=>!!(BMV[id]||EX[id]);
+const bNm=id=>BMV[id]?BMV[id].n:EX[id]?exNm(id):id;
+const bTags=id=>BMV[id]?.t||EXA[id]||BTAG[id]||BTAG[bBase(id)]||[];
+const bTimed=id=>/seconds/i.test(EX[id]?.n||'');
+const bSided=id=>!!BMV[id]?.sd||/\(each/i.test(EX[id]?.n||'')||id==='splitsq'||id==='slbridge';
+const BGX={splitsq:{s:['Stand in a long split stance, back heel up, feet hip-width apart like train tracks.','Lower straight down until your back knee nearly touches the floor.','Push back up through your front foot. Do half the time on one leg, then switch.'],a:'Your front knee caving in, or leaning far forward.'}};
+const bGuide=id=>BMV[id]||GUIDE[id]||BGX[id]||(id==='hplank'?GUIDE.plank:null)||null;
+function bBase(id){let b=id,n=0;while(BDN[b]&&n++<9)b=BDN[b];return b}
+function bDep(id){let b=id,n=0;while(BDN[b]&&n<9){b=BDN[b];n++}return n}
+function bChain(id){const c=[bBase(id)];while(BUP[c[c.length-1]]&&bOk(BUP[c[c.length-1]])&&c.length<10)c.push(BUP[c[c.length-1]]);return c}
+function bS(){if(!S.burst||typeof S.burst!=='object')S.burst={};const b=S.burst;if(!BLENS.includes(b.len))b.len=3;if(!b.lv||typeof b.lv!=='object')b.lv={};if(!b.fb||typeof b.fb!=='object')b.fb={};return b}
+/* the move to do now: your saved burst rung, else your home-workout rung if that is further along, else the listed move */
+function bRung(id){if(isY())return id;const base=bBase(id),st=bS().lv[base];if(st&&bOk(st)&&bBase(st)===base)return st;const h=HLADDER[base]?hRung(base):id;return bOk(h)&&bDep(h)>bDep(id)?h:id}
+const bMoves=k=>BKIND[k].mv.map(bRung).filter(id=>bOk(id)&&!avoidHit(bTags(id)).length);
+function bToday(){return bLog().filter(x=>x.d===today())}
+function bLvTxt(id){const c=bChain(id),i=c.indexOf(id);return c.length>1&&i>=0?`level ${i+1} of ${c.length}`:''}
+function vBurst(){const b=bS(),L=bLog(),T=bToday(),n=T.length,d0=today(),wk=weekKey(d0),days=[...Array(7)].map((_,i)=>{const x=parseD(wk);x.setDate(x.getDate()+i);return ymd(x)}),
+  cnt=d=>L.filter(x=>x.d===d).length,mx=Math.max(3,...days.map(cnt)),lw=(()=>{const x=parseD(wk);x.setDate(x.getDate()-7);return ymd(x)})(),
+  sum=k=>{const A=L.filter(x=>weekKey(x.d)===k);return{n:A.length,m:A.reduce((a,x)=>a+(x.m||0),0)}},tw=sum(wk),pw=sum(lw),bon=!!(S.burstBonus||{})[d0],
+  bases=[...new Set(Object.values(BKIND).flatMap(K=>K.mv))].filter(id=>bChain(id).length>1);
+  return `<section class="card burst"><div class="row" style="justify-content:space-between"><h2>Quick bursts <!--MV--></h2>${n?`<span class="small mute">\u2713 ${n} today</span>`:''}</div>
+  <p class="small mute" style="margin:4px 0 6px">2 to 5 minutes, no equipment, any time. Each minute is one move: work hard, then rest. Short bursts spread through the day build fitness and strength, and three a day is the sweet spot on a busy day.</p>
+  <div class="pips">${Array.from({length:BDAY.n},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span class="small mute">${bon?'Busy-day bonus earned today':`${Math.min(n,BDAY.n)} of ${BDAY.n} today \u00b7 +${BDAY.xp} XP bonus at ${BDAY.n}`}</span></div>
+  <p class="small" style="margin:8px 0 6px"><b>Length</b></p><div class="chips">${BLENS.map(m=>`<button class="chipb ${b.len===m?'on':''}" data-act="blen" data-v="${m}" aria-pressed="${b.len===m}">${m} min</button>`).join('')}</div>
+  ${Object.entries(BKIND).map(([k,K])=>{const ids=bMoves(k);return `<div class="bt"><div><b>${K.n}</b><div class="small mute">${ids.length?ids.map(id=>esc(bNm(id))).join(' \u00b7 '):'Rests the areas you\u2019re protecting'}</div></div>${ids.length?`<button class="btn gold" data-act="bstart" data-v="${k}">Start</button>`:''}</div>`}).join('')}
+  <p class="small" style="margin:12px 0 0"><b>This week</b> \u00b7 ${tw.n} burst${tw.n===1?'':'s'}, ${tw.m} min${pw.n?` \u00b7 last week ${pw.n}, ${pw.m} min`:''}</p>
+  <div class="bwk" role="img" aria-label="Bursts each day this week">${days.map((d,i)=>{const c=cnt(d);return`<div class="${d===d0?'td':''}" title="${c} burst${c===1?'':'s'}"><em>${c||''}</em><b><i class="${c?'':'z'}" style="height:${c?Math.max(8,c/mx*100):4}%"></i></b><span>${'MTWTFSS'[i]}</span></div>`}).join('')}</div>
+  <details class="more"><summary>Levels and rewards</summary>${isY()?'':`<p class="small" style="margin:6px 0 4px">Rate each move after a burst. Two \u201ceasy\u201d in a row moves it up a level; two \u201chard\u201d in a row steps it back.</p>
+  ${bases.map(id=>{const r=bRung(id);return`<p class="small" style="margin:2px 0">${esc(bNm(bBase(id)))}: <b>${esc(bNm(r))}</b> <span class="mute">\u00b7 ${bLvTxt(r)}</span></p>`}).join('')}`}
+  <p class="small mute" style="margin:8px 0 0">Each burst pays +${BRW.xp} XP, ${COIN} ${BRW.g} and ${BRW.dmg} boss damage per minute, for the first ${BRW.cap} bursts a day. ${BDAY.n} bursts in a day adds +${BDAY.xp} XP and ${COIN} ${BDAY.g}. A day with ${BMIN} or more burst minutes counts toward your weekly goal like a walk day (up to ${WALK.wk} of those a week).</p></details></section>`}
+/* ---------- the burst player: 5 s to get set, then work and rest for each minute; side switches are called at half time ---------- */
+let BP=null,BPT=null,BFB=null;
+function bStart(k){if(BP||SP||!BKIND[k])return;const ids=bMoves(k);if(!ids.length)return;const K=BKIND[k],len=bS().len,plan=[];
+  for(let i=0;i<len;i++)plan.push({id:ids[i%ids.length],w:K.w,r:i<len-1?60-K.w:0});
+  audioOn();tmStop();BP={k,plan,i:0,ph:'prep',end:Date.now()+5000,paused:0,left:0,last:null,half:0,slots:0,done:new Set(),t0:Date.now()};clearInterval(BPT);BPT=setInterval(bTick,250);wakeOn();bDraw()}
+function bLeft(){return Math.max(0,Math.ceil((BP.paused?BP.left:BP.end-Date.now())/1000))}
+function bPhase(ph){BP.ph=ph;BP.half=0;BP.last=null;BP.paused=0;const s=BP.plan[BP.i];BP.end=Date.now()+(ph==='work'?s.w:s.r)*1000;bDraw()}
+function bWorkDone(){const s=BP.plan[BP.i];BP.slots++;BP.done.add(s.id);if(BP.i+1>=BP.plan.length){cueEnd();bFinish(true);return}if(s.r){bPhase('rest');cueRest()}else{BP.i++;bPhase('work');cueGo()}}
+function bTick(){if(!BP){clearInterval(BPT);return}if(!document.getElementById('bpPlayer')){bStop();toast('Burst stopped.');return}if(BP.paused)return;
+  const l=bLeft(),el=document.getElementById('bpT');if(el&&el.textContent!==String(l))el.textContent=l;const s=BP.plan[BP.i];
+  if(BP.ph==='work'&&bSided(s.id)&&!BP.half&&l<=Math.floor(s.w/2)&&l>0){BP.half=1;cueSwap();bDraw();return}
+  if(l>0&&l<=3&&l!==BP.last){BP.last=l;cueTick()}
+  if(l>0)return;BP.last=null;
+  if(BP.ph==='prep'){bPhase('work');cueGo()}else if(BP.ph==='work')bWorkDone();else{BP.i++;bPhase('work');cueGo()}}
+function bSkip(){if(!BP)return;const s=BP.plan[BP.i];if(BP.ph==='prep'){bPhase('work');cueGo();return}
+  if(BP.ph==='work'){if(BP.i+1>=BP.plan.length){bFinish(true);return}if(s.r)bPhase('rest');else{BP.i++;bPhase('work')}return}
+  BP.i++;bPhase('work');cueGo()}
+function bStop(){clearInterval(BPT);BPT=null;BP=null;wakeOff()}
+function bDraw(){if(!BP)return;const K=BKIND[BP.k],N=BP.plan.length,ph=BP.ph,rest=ph==='rest',s=BP.plan[rest?BP.i+1:BP.i],id=s.id,g=bGuide(id),sd=bSided(id),nx=rest?BP.plan[BP.i+2]:BP.plan[BP.i+1],
+  what=bTimed(id)?'hold it':BP.k==='heart'?'go hard':'good reps, steady pace',
+  sub=ph==='prep'?'Get set':rest?'Rest and breathe':(BP.paused?'Paused':what)+(sd?(BP.half?' \u00b7 other side':' \u00b7 first side'):'');
+  modal(`<div id="bpPlayer"><div class="mh"><h2>${esc(K.n)}</h2><button class="ghost" data-act="bend">End</button></div>
+  <div class="stbar" aria-hidden="true"><i style="width:${(BP.slots/N*100).toFixed(1)}%"></i></div>
+  <p class="kick" style="margin-top:8px">${rest?'Up next \u00b7 ':''}Minute ${(rest?BP.i+1:BP.i)+1} of ${N}${sd?' \u00b7 switch sides halfway':''}</p><h2 style="margin:2px 0 0">${esc(bNm(id))}</h2>
+  <div class="stclock ${ph==='work'?'hold':'prep'}" role="timer" aria-live="off"><b id="bpT">${bLeft()}</b><span>${sub}</span></div>
+  <div class="row" style="justify-content:center;gap:8px"><button class="ghost" data-act="bpause">${BP.paused?'Resume':'Pause'}</button><button class="ghost" data-act="bskip">Skip \u25B6</button></div>
+  ${g?`<ol class="steps">${g.s.map(t=>`<li>${t}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>`:''}
+  <div class="row" style="justify-content:space-between;margin-top:10px"><span class="small mute">${nx?`Then: ${esc(bNm(nx.id))}`:'Last one'}</span>${beepChip()}</div></div>`,true)}
+function bFinish(full){if(!BP)return;const P=BP,n=P.plan.length,m=P.slots;bStop();
+  if(m<Math.ceil(n/2)){closeModal();toast('Burst ended. Finish at least half of it to log it.');keep(render);return}
+  const d=today(),paid=bToday().filter(x=>x.p).length,pay=paid<BRW.cap,ids=[...P.done],K=BKIND[P.k];
+  S.burstLog=bLog().concat({d,k:P.k,m,ids,t:blk(),p:pay?1:0,dm:pay?m*BRW.dmg:0}).slice(-600);
+  let xp=pay?m*BRW.xp:0,g=pay?m*BRW.g:0,why=`${K.n} done`;S.burstBonus=S.burstBonus||{};
+  if(bToday().length>=BDAY.n&&!S.burstBonus[d]){S.burstBonus[d]=1;Object.keys(S.burstBonus).sort().slice(0,-90).forEach(k=>delete S.burstBonus[k]);xp+=BDAY.xp;g+=BDAY.g;why+=` \u00b7 busy-day bonus: ${BDAY.n} bursts today`}
+  if(xp)grant(xp,g,why);else{save();toast(`<b>${K.n} logged.</b> Today\u2019s burst rewards are maxed. It still counts toward your day.`)}
+  BFB={k:P.k,m,ids,pay,f:Object.fromEntries(ids.map(id=>[id,'g']))};bFbDraw();keep(render)}
+function bFbDraw(){const E=BFB;if(!E)return;const K=BKIND[E.k],n=bToday().length;
+  modal(`<div id="bpDone"><p class="kick">${esc(K.n)}</p><h2>Burst done</h2><p>${E.m} minute${E.m===1?'':'s'} \u00b7 ${n} burst${n===1?'':'s'} today${n<BDAY.n?`. ${BDAY.n-n} more for the busy-day bonus.`:'.'}</p>
+  ${isY()?'':`<p class="small" style="margin:10px 0 4px"><b>How did each move feel?</b> Two easy ones in a row level the move up. Two hard ones in a row step it back.</p>
+  ${E.ids.map(id=>`<div class="sq"><div><b>${esc(bNm(id))}</b><span class="small mute">${bLvTxt(id)||'one level'}</span></div><div class="chips">${[['e','Easy'],['g','Just right'],['h','Hard']].map(([v,t])=>`<button class="chipb ${E.f[id]===v?'on':''}" data-act="bfb" data-id="${id}" data-v="${v}" aria-pressed="${E.f[id]===v}">${t}</button>`).join('')}</div></div>`).join('')}`}
+  <button class="btn gold" data-act="bfbsave" style="margin-top:12px">Save</button></div>`,true)}
+function bFbSave(){const E=BFB;BFB=null;if(!E){closeModal();return}const b=bS(),msg=[];
+  if(!isY())E.ids.forEach(id=>{const base=bBase(id),f=b.fb[base]||(b.fb[base]={e:0,h:0}),v=E.f[id];if(v==='e'){f.e++;f.h=0}else if(v==='h'){f.h++;f.e=0}else{f.e=0;f.h=0}
+    if(f.e>=2){f.e=0;const up=BUP[id];if(up&&bOk(up)){b.lv[base]=up;msg.push(`<b>Level up:</b> ${esc(bNm(id))} \u2192 ${esc(bNm(up))}`)}else msg.push(`${esc(bNm(id))} is the top level. Go faster or add a slow lowering.`)}
+    if(f.h>=2){f.h=0;const dn=BDN[id];if(dn&&bOk(dn)){b.lv[base]=dn;msg.push(`Stepped back: ${esc(bNm(id))} \u2192 ${esc(bNm(dn))}`)}}});
+  save();closeModal();keep(render);if(msg.length)toast(msg.join('<br>'))}
+
 /* ---------- modals ---------- */
 function modal(html,wide){const m=$('#modal'),was=!m.hidden,old=m.firstElementChild,st=was&&old?old.scrollTop:0;
   m.innerHTML=`<div class="card ${wide?'wide':''} ${was?'':'anim'}" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;
@@ -1642,7 +1752,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
     if(!S.active.home&&sl){sl.id=t.value;sl.lo=ns.lo;sl.hi=ns.hi}Object.assign(e,{id:t.value,lo:ns.lo,hi:ns.hi,sug:g,sets:e.sets.map(()=>({w:g.w,r:'',done:false}))});save();render()}});
 
 const keep=fn=>{const y=scrollY;fn();scrollTo(0,y)};
-document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;closeModal();return}
+document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP||BP||(TM&&TM.ph!=='idle'&&TM.ph!=='done'))return;closeModal();return}
   const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,v=b.dataset.v;audioOn();
   /* creator */
   if(act==='race'){D.look.race=v;D.look.skin=Math.min(D.look.skin,RACES[v].skins.length-1);if(v==='dwarf'&&D.look.beard===0)D.look.beard=3;keep(render)}
@@ -1771,7 +1881,15 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP||(TM&&TM
   if(SP&&act==='stnext'){if(SP.ph==='reps')stStep();else stNext()}
   if(SP&&act==='stprev'&&SP.i>0)stGo(SP.i-1);
   if(SP&&act==='stend')stFinish(false);
-  if(act==='beeps'){S.beeps=sndOn()?0:1;save();if(sndOn())tone(880,.15);if(SP)stDraw();else if(TM)tmDraw();else if(v==='set')settingsModal()}
+  /* quick bursts */
+  if(act==='blen'&&BLENS.includes(Number(v))){bS().len=Number(v);save();keep(render)}
+  if(act==='bstart'){if(BP||SP)return;bStart(v)}
+  if(BP&&act==='bpause'){if(BP.paused){BP.end=Date.now()+BP.left;BP.paused=0}else{BP.left=Math.max(0,BP.end-Date.now());BP.paused=1}bDraw()}
+  if(BP&&act==='bskip')bSkip();
+  if(BP&&act==='bend')bFinish(false);
+  if(act==='bfb'&&BFB&&['e','g','h'].includes(v)&&b.dataset.id in BFB.f){BFB.f[b.dataset.id]=v;bFbDraw()}
+  if(act==='bfbsave')bFbSave();
+  if(act==='beeps'){S.beeps=sndOn()?0:1;save();if(sndOn())tone(880,.15);if(SP)stDraw();else if(BP)bDraw();else if(TM)tmDraw();else if(v==='set')settingsModal()}
   /* countdown timer */
   if(act==='tmset'&&S.active){const [i,j]=b.dataset.k.split('-').map(Number),e=S.active.ex[i];if(!e||!e.sets[j])return;const n=EX[e.id].n,min=/minutes/.test(n),inp=document.querySelector(`[data-r="${i}-${j}"]`),val=Number(inp?.value)||Number(e.sets[j].r)||e.lo;
     tmOpen({sec:min?val*60:val,label:exNm(e.id),what:`Set ${j+1} of ${e.sets.length} \u00b7 aim for ${e.lo}\u2013${e.hi} ${min?'min':'s'}${/each side/.test(n)?' each side':''}`,sides:/each side/.test(n)?2:1,ret:{k:'set',i,j,min}})}
