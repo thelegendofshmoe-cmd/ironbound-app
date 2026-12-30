@@ -1578,6 +1578,33 @@ const BKIND={
  heart:{n:'Heart burst',d:'20 seconds hard, 40 easy, to get your heart rate up. Stairs nearby? Climbing them fast counts too.',mv:['b_march'],w:20},
  full:{n:'Whole body',d:'One leg, one push and one core move.',mv:['bwsquat','pushup','hplank'],w:40},
  desk:{n:'Desk break',d:'No floor and no sweat: chair stands, counter push-ups and calf raises.',mv:['b_sitstand','b_counterpush','b_calf'],w:40}};
+/* Young heroes (ages 8-12) get play moves in place of the adult kinds: the crawling, jumping, running and balancing that the CDC lists for strong
+   muscles and bones, plus simple bodyweight moves (AAP: good form first, stop if it hurts). 30 s of play then 30 s rest, 20/40 for jumping and running,
+   no levels and no ratings. q is the cue under the clock. */
+Object.assign(BMV,{
+y_bear:{n:'Bear crawl',q:'crawl like a bear',t:['wrist','shoulder','knee','hip'],s:['Hands and feet on the floor, knees just off the ground.','Walk like a bear: opposite hand and foot move together.','Small room? Go four steps forward, then four steps back.'],a:'Rushing so fast that you wobble. Slow bears are strong bears.'},
+y_crab:{n:'Crab walk',q:'scuttle like a crab',t:['wrist','shoulder','knee','hip'],s:['Sit down with your hands behind you and your feet flat on the floor.','Lift your bottom off the floor.','Walk on your hands and feet, forward, backward or sideways.'],a:'Letting your bottom drag. Need a break? Sit down, then go again.'},
+y_inch:{n:'Inchworm',q:'nice and slow',t:['wrist','shoulder','back','hip'],s:['Stand tall, then bend down and put your hands on the floor. Bent knees are fine.','Walk your hands out until your body is long like a plank.','Take tiny steps up to your hands and stand up.'],a:'Forcing your legs straight. Bend your knees if it pulls.'},
+y_bunny:{n:'Bunny hops',q:'small, soft hops',t:['knee','ankle','hip'],s:['Stand with your feet together and hold your paws up.','Do small, quick hops on the spot or around the room.','Land softly, like you don\u2019t want anyone to hear you.'],a:'Big, loud landings. Small and quiet is better.'},
+y_star:{n:'Star jumps',q:'be a star',t:['knee','ankle','hip','shoulder'],s:['Bend your knees and tuck your arms in small.','Jump up and stretch your arms and legs out like a star.','Land softly with bent knees, get set and go again.'],a:'Landing with stiff, straight legs.'},
+y_frog:{n:'Frog jumps',q:'jump, land soft, reset',t:['knee','ankle','hip'],s:['Squat down like a frog with your hands near the floor.','Take a small jump forward and land softly with bent knees.','Run out of room? Turn around and jump back.'],a:'Jumping so far that you can\u2019t land softly.'},
+y_dragon:{n:'Dragon run',q:'the dragon is coming',t:['knee','ankle','hip'],s:['A dragon is chasing you! Run in place as fast as you can.','Pump your arms and stay light on your feet.','Need a breather? March until you\u2019re ready to run again.'],a:'Stomping. Light feet are faster.'},
+y_feet:{n:'Hot lava feet',q:'quick, tiny steps',t:['knee','ankle','hip'],s:['The floor is hot lava! Stand with your knees a little bent.','Take tiny, super quick steps on the spot.','Keep your head up and your arms moving.'],a:'Leaning way back or locking your knees.'},
+y_skate:{n:'Ice skater',q:'glide side to side',t:['knee','hip','ankle'],s:['Take a big step to one side and swing the other foot behind you.','Swing your arms across like a speed skater.','Glide back the other way and keep going.'],a:'Skating in socks on a slippery floor. Bare feet or shoes are best.'},
+y_treasure:{n:'Treasure squats',q:'grab it, lift it high',t:['knee','hip'],s:['Stand with your feet as wide as your shoulders.','Sit your hips back and squat down to grab the pretend treasure.','Stand up tall and lift it over your head.'],a:'Letting your knees squeeze in. Point them the same way as your toes.'},
+y_push:{n:'Hero push-ups',q:'strong and steady',t:['shoulder','wrist'],s:['Hands a bit wider than your shoulders. Knees on the floor is totally fine.','Keep your body straight and lower your chest toward the floor.','Push back up. Rest whenever you need to.'],a:'Letting your tummy sag. A few good ones beat lots of wobbly ones.'},
+y_fly:{n:'Superhero flight',q:'fly, rest, fly again',t:['back','shoulder','hip'],s:['Lie on your tummy with your arms stretched out in front.','Lift your arms and legs a little and fly for 3 seconds.','Float back down, take a breath and take off again.'],a:'Bending your neck up. Look at the floor below you.'},
+y_flamingo:{n:'Flamingo stand',sd:1,q:'steady as you can',t:['ankle','hip'],s:['Stand on one foot like a flamingo, near a wall in case you wobble.','Hold your arms out like wings.','Switch feet when Ironbound tells you.'],a:'Holding your breath. Breathe slow and easy.'},
+y_ninja:{n:'Ninja tiptoes',q:'don\u2019t make a sound',t:['ankle'],s:['Rise up onto your tiptoes and stand tall.','Sneak around the room without making a sound.','Lower your heels for a second when your feet get tired.'],a:'Rushing. The slowest ninja is the quietest ninja.'},
+y_climb:{n:'Sneaky climbers',q:'slow and quiet',t:['wrist','shoulder','hip'],s:['Start at the top of a push-up with your arms straight.','Slowly bring one knee toward your chest, then put it back.','Switch legs and keep climbing your secret wall.'],a:'Lifting your bottom way up high. Knees down if you need a break.'}});
+const YKIND={
+ yanimal:{n:'Animal parade',mv:['y_bear','y_crab','y_inch'],w:30},
+ yjump:{n:'Jump party',mv:['y_bunny','y_star','y_frog'],w:20},
+ yspeed:{n:'Dragon dash',mv:['y_dragon','y_skate','y_feet'],w:20},
+ ystrong:{n:'Hero power',mv:['y_treasure','y_push','y_fly'],w:30},
+ yninja:{n:'Quiet ninja',mv:['y_ninja','y_flamingo','y_climb'],w:30},
+ ymix:{n:'Adventure mix',mv:['y_bear','y_star','y_flamingo'],w:30}};
+const BALL={...BKIND,...YKIND},bKinds=()=>isY()?YKIND:BKIND,bBon=()=>isY()?'Three-burst bonus':'Busy-day bonus';
 const BLENS=[2,3,5],BRW={xp:5,g:1,dmg:4,cap:4},BDAY={n:3,xp:20,g:5,dmg:10};
 const bOk=id=>!!(BMV[id]||EX[id]);
 const bNm=id=>BMV[id]?BMV[id].n:EX[id]?exNm(id):id;
@@ -1592,7 +1619,7 @@ function bChain(id){const c=[bBase(id)];while(BUP[c[c.length-1]]&&bOk(BUP[c[c.le
 function bS(){if(!S.burst||typeof S.burst!=='object')S.burst={};const b=S.burst;if(!BLENS.includes(b.len))b.len=3;if(!b.lv||typeof b.lv!=='object')b.lv={};if(!b.fb||typeof b.fb!=='object')b.fb={};return b}
 /* the move to do now: your saved burst rung, else your home-workout rung if that is further along, else the listed move */
 function bRung(id){if(isY())return id;const base=bBase(id),st=bS().lv[base];if(st&&bOk(st)&&bBase(st)===base)return st;const h=HLADDER[base]?hRung(base):id;return bOk(h)&&bDep(h)>bDep(id)?h:id}
-const bMoves=k=>BKIND[k].mv.map(bRung).filter(id=>bOk(id)&&!avoidHit(bTags(id)).length);
+const bMoves=k=>BALL[k].mv.map(bRung).filter(id=>bOk(id)&&!avoidHit(bTags(id)).length);
 function bToday(){return bLog().filter(x=>x.d===today())}
 function bLvTxt(id){const c=bChain(id),i=c.indexOf(id);return c.length>1&&i>=0?`level ${i+1} of ${c.length}`:''}
 function vBurst(){const b=bS(),L=bLog(),T=bToday(),n=T.length,d0=today(),wk=weekKey(d0),days=[...Array(7)].map((_,i)=>{const x=parseD(wk);x.setDate(x.getDate()+i);return ymd(x)}),
@@ -1600,20 +1627,20 @@ function vBurst(){const b=bS(),L=bLog(),T=bToday(),n=T.length,d0=today(),wk=week
   sum=k=>{const A=L.filter(x=>weekKey(x.d)===k);return{n:A.length,m:A.reduce((a,x)=>a+(x.m||0),0)}},tw=sum(wk),pw=sum(lw),bon=!!(S.burstBonus||{})[d0],
   bases=[...new Set(Object.values(BKIND).flatMap(K=>K.mv))].filter(id=>bChain(id).length>1);
   return `<section class="card burst"><div class="row" style="justify-content:space-between"><h2>Quick bursts <!--MV--></h2>${n?`<span class="small mute">\u2713 ${n} today</span>`:''}</div>
-  <p class="small mute" style="margin:4px 0 6px">2 to 5 minutes, no equipment, any time. Each minute is one move: work hard, then rest. Short bursts spread through the day build fitness and strength, and three a day is the sweet spot on a busy day.</p>
-  <div class="pips">${Array.from({length:BDAY.n},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span class="small mute">${bon?'Busy-day bonus earned today':`${Math.min(n,BDAY.n)} of ${BDAY.n} today \u00b7 +${BDAY.xp} XP bonus at ${BDAY.n}`}</span></div>
+  <p class="small mute" style="margin:4px 0 6px">${isY()?'Pick a game and play for 2 to 5 minutes. Each minute is one move, then a rest. Clear some space first, and use grass, carpet or a mat for the jumping ones. If anything hurts, stop and tell a grown-up.':`2 to 5 minutes, no equipment, any time. Each minute is one move: work hard, then rest. Short bursts spread through the day build fitness and strength, and three a day is the sweet spot on a busy day.`}</p>
+  <div class="pips">${Array.from({length:BDAY.n},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}<span class="small mute">${bon?bBon()+' earned today':`${Math.min(n,BDAY.n)} of ${BDAY.n} today \u00b7 +${BDAY.xp} XP bonus at ${BDAY.n}`}</span></div>
   <p class="small" style="margin:8px 0 6px"><b>Length</b></p><div class="chips">${BLENS.map(m=>`<button class="chipb ${b.len===m?'on':''}" data-act="blen" data-v="${m}" aria-pressed="${b.len===m}">${m} min</button>`).join('')}</div>
-  ${Object.entries(BKIND).map(([k,K])=>{const ids=bMoves(k);return `<div class="bt"><div><b>${K.n}</b><div class="small mute">${ids.length?ids.map(id=>esc(bNm(id))).join(' \u00b7 '):'Rests the areas you\u2019re protecting'}</div></div>${ids.length?`<button class="btn gold" data-act="bstart" data-v="${k}">Start</button>`:''}</div>`}).join('')}
+  ${Object.entries(bKinds()).map(([k,K])=>{const ids=bMoves(k);return `<div class="bt"><div><b>${K.n}</b><div class="small mute">${ids.length?ids.map(id=>esc(bNm(id))).join(' \u00b7 '):'Rests the areas you\u2019re protecting'}</div></div>${ids.length?`<button class="btn gold" data-act="bstart" data-v="${k}">Start</button>`:''}</div>`}).join('')}
   <p class="small" style="margin:12px 0 0"><b>This week</b> \u00b7 ${tw.n} burst${tw.n===1?'':'s'}, ${tw.m} min${pw.n?` \u00b7 last week ${pw.n}, ${pw.m} min`:''}</p>
   <div class="bwk" role="img" aria-label="Bursts each day this week">${days.map((d,i)=>{const c=cnt(d);return`<div class="${d===d0?'td':''}" title="${c} burst${c===1?'':'s'}"><em>${c||''}</em><b><i class="${c?'':'z'}" style="height:${c?Math.max(8,c/mx*100):4}%"></i></b><span>${'MTWTFSS'[i]}</span></div>`}).join('')}</div>
-  <details class="more"><summary>Levels and rewards</summary>${isY()?'':`<p class="small" style="margin:6px 0 4px">Rate each move after a burst. Two \u201ceasy\u201d in a row moves it up a level; two \u201chard\u201d in a row steps it back.</p>
+  <details class="more"><summary>${isY()?'Rewards':'Levels and rewards'}</summary>${isY()?'':`<p class="small" style="margin:6px 0 4px">Rate each move after a burst. Two \u201ceasy\u201d in a row moves it up a level; two \u201chard\u201d in a row steps it back.</p>
   ${bases.map(id=>{const r=bRung(id);return`<p class="small" style="margin:2px 0">${esc(bNm(bBase(id)))}: <b>${esc(bNm(r))}</b> <span class="mute">\u00b7 ${bLvTxt(r)}</span></p>`}).join('')}`}
   <p class="small mute" style="margin:8px 0 0">Each burst pays +${BRW.xp} XP, ${COIN} ${BRW.g} and ${BRW.dmg} boss damage per minute, for the first ${BRW.cap} bursts a day. ${BDAY.n} bursts in a day adds +${BDAY.xp} XP and ${COIN} ${BDAY.g}. A day with ${BMIN} or more burst minutes counts toward your weekly goal like a walk day (up to ${WALK.wk} of those a week).</p></details></section>`}
-/* ---------- the burst player: 5 s to get set, then work and rest for each minute; side switches are called at half time ---------- */
+/* ---------- the burst player: 5 s to get set (10 for young heroes), then work and rest for each minute; side switches are called at half time ---------- */
 let BP=null,BPT=null,BFB=null;
-function bStart(k){if(BP||SP||!BKIND[k])return;const ids=bMoves(k);if(!ids.length)return;const K=BKIND[k],len=bS().len,plan=[];
+function bStart(k){if(BP||SP||!Object.hasOwn(bKinds(),k))return;const ids=bMoves(k);if(!ids.length)return;const K=BALL[k],len=bS().len,plan=[];
   for(let i=0;i<len;i++)plan.push({id:ids[i%ids.length],w:K.w,r:i<len-1?60-K.w:0});
-  audioOn();tmStop();BP={k,plan,i:0,ph:'prep',end:Date.now()+5000,paused:0,left:0,last:null,half:0,slots:0,done:new Set(),t0:Date.now()};clearInterval(BPT);BPT=setInterval(bTick,250);wakeOn();bDraw()}
+  audioOn();tmStop();BP={k,plan,i:0,ph:'prep',end:Date.now()+(isY()?10000:5000),paused:0,left:0,last:null,half:0,slots:0,done:new Set(),t0:Date.now()};clearInterval(BPT);BPT=setInterval(bTick,250);wakeOn();bDraw()}
 function bLeft(){return Math.max(0,Math.ceil((BP.paused?BP.left:BP.end-Date.now())/1000))}
 function bPhase(ph){BP.ph=ph;BP.half=0;BP.last=null;BP.paused=0;const s=BP.plan[BP.i];BP.end=Date.now()+(ph==='work'?s.w:s.r)*1000;bDraw()}
 function bWorkDone(){const s=BP.plan[BP.i];BP.slots++;BP.done.add(s.id);if(BP.i+1>=BP.plan.length){cueEnd();bFinish(true);return}if(s.r){bPhase('rest');cueRest()}else{BP.i++;bPhase('work');cueGo()}}
@@ -1627,29 +1654,29 @@ function bSkip(){if(!BP)return;const s=BP.plan[BP.i];if(BP.ph==='prep'){bPhase('
   if(BP.ph==='work'){if(BP.i+1>=BP.plan.length){bFinish(true);return}if(s.r)bPhase('rest');else{BP.i++;bPhase('work')}return}
   BP.i++;bPhase('work');cueGo()}
 function bStop(){clearInterval(BPT);BPT=null;BP=null;wakeOff()}
-function bDraw(){if(!BP)return;const K=BKIND[BP.k],N=BP.plan.length,ph=BP.ph,rest=ph==='rest',s=BP.plan[rest?BP.i+1:BP.i],id=s.id,g=bGuide(id),sd=bSided(id),nx=rest?BP.plan[BP.i+2]:BP.plan[BP.i+1],
-  what=bTimed(id)?'hold it':BP.k==='heart'?'go hard':'good reps, steady pace',
+function bDraw(){if(!BP)return;const K=BALL[BP.k],N=BP.plan.length,ph=BP.ph,rest=ph==='rest',s=BP.plan[rest?BP.i+1:BP.i],id=s.id,g=bGuide(id),sd=bSided(id),nx=rest?BP.plan[BP.i+2]:BP.plan[BP.i+1],
+  what=BMV[id]?.q||(bTimed(id)?'hold it':BP.k==='heart'?'go hard':'good reps, steady pace'),
   sub=ph==='prep'?'Get set':rest?'Rest and breathe':(BP.paused?'Paused':what)+(sd?(BP.half?' \u00b7 other side':' \u00b7 first side'):'');
   modal(`<div id="bpPlayer"><div class="mh"><h2>${esc(K.n)}</h2><button class="ghost" data-act="bend">End</button></div>
   <div class="stbar" aria-hidden="true"><i style="width:${(BP.slots/N*100).toFixed(1)}%"></i></div>
   <p class="kick" style="margin-top:8px">${rest?'Up next \u00b7 ':''}Minute ${(rest?BP.i+1:BP.i)+1} of ${N}${sd?' \u00b7 switch sides halfway':''}</p><h2 style="margin:2px 0 0">${esc(bNm(id))}</h2>
   <div class="stclock ${ph==='work'?'hold':'prep'}" role="timer" aria-live="off"><b id="bpT">${bLeft()}</b><span>${sub}</span></div>
   <div class="row" style="justify-content:center;gap:8px"><button class="ghost" data-act="bpause">${BP.paused?'Resume':'Pause'}</button><button class="ghost" data-act="bskip">Skip \u25B6</button></div>
-  ${g?`<ol class="steps">${g.s.map(t=>`<li>${t}</li>`).join('')}</ol><p class="avoid"><b>Avoid:</b> ${g.a}</p>`:''}
+  ${g?`<ol class="steps">${g.s.map(t=>`<li>${t}</li>`).join('')}</ol><p class="avoid"><b>${isY()?'Watch out for':'Avoid'}:</b> ${g.a}</p>`:''}
   <div class="row" style="justify-content:space-between;margin-top:10px"><span class="small mute">${nx?`Then: ${esc(bNm(nx.id))}`:'Last one'}</span>${beepChip()}</div></div>`,true)}
 function bFinish(full){if(!BP)return;const P=BP,n=P.plan.length,m=P.slots;bStop();
   if(m<Math.ceil(n/2)){closeModal();toast('Burst ended. Finish at least half of it to log it.');keep(render);return}
-  const d=today(),paid=bToday().filter(x=>x.p).length,pay=paid<BRW.cap,ids=[...P.done],K=BKIND[P.k];
+  const d=today(),paid=bToday().filter(x=>x.p).length,pay=paid<BRW.cap,ids=[...P.done],K=BALL[P.k];
   S.burstLog=bLog().concat({d,k:P.k,m,ids,t:blk(),p:pay?1:0,dm:pay?m*BRW.dmg:0}).slice(-600);
   let xp=pay?m*BRW.xp:0,g=pay?m*BRW.g:0,why=`${K.n} done`;S.burstBonus=S.burstBonus||{};
-  if(bToday().length>=BDAY.n&&!S.burstBonus[d]){S.burstBonus[d]=1;Object.keys(S.burstBonus).sort().slice(0,-90).forEach(k=>delete S.burstBonus[k]);xp+=BDAY.xp;g+=BDAY.g;why+=` \u00b7 busy-day bonus: ${BDAY.n} bursts today`}
+  if(bToday().length>=BDAY.n&&!S.burstBonus[d]){S.burstBonus[d]=1;Object.keys(S.burstBonus).sort().slice(0,-90).forEach(k=>delete S.burstBonus[k]);xp+=BDAY.xp;g+=BDAY.g;why+=` \u00b7 ${bBon().toLowerCase()}: ${BDAY.n} bursts today`}
   if(xp)grant(xp,g,why);else{save();toast(`<b>${K.n} logged.</b> Today\u2019s burst rewards are maxed. It still counts toward your day.`)}
   BFB={k:P.k,m,ids,pay,f:Object.fromEntries(ids.map(id=>[id,'g']))};bFbDraw();keep(render)}
-function bFbDraw(){const E=BFB;if(!E)return;const K=BKIND[E.k],n=bToday().length;
-  modal(`<div id="bpDone"><p class="kick">${esc(K.n)}</p><h2>Burst done</h2><p>${E.m} minute${E.m===1?'':'s'} \u00b7 ${n} burst${n===1?'':'s'} today${n<BDAY.n?`. ${BDAY.n-n} more for the busy-day bonus.`:'.'}</p>
+function bFbDraw(){const E=BFB;if(!E)return;const K=BALL[E.k],n=bToday().length;
+  modal(`<div id="bpDone"><p class="kick">${esc(K.n)}</p><h2>${isY()?'You did it!':'Burst done'}</h2><p>${E.m} minute${E.m===1?'':'s'} \u00b7 ${n} burst${n===1?'':'s'} today${n<BDAY.n?`. ${BDAY.n-n} more for the ${bBon().toLowerCase()}.`:'.'}</p>
   ${isY()?'':`<p class="small" style="margin:10px 0 4px"><b>How did each move feel?</b> Two easy ones in a row level the move up. Two hard ones in a row step it back.</p>
   ${E.ids.map(id=>`<div class="sq"><div><b>${esc(bNm(id))}</b><span class="small mute">${bLvTxt(id)||'one level'}</span></div><div class="chips">${[['e','Easy'],['g','Just right'],['h','Hard']].map(([v,t])=>`<button class="chipb ${E.f[id]===v?'on':''}" data-act="bfb" data-id="${id}" data-v="${v}" aria-pressed="${E.f[id]===v}">${t}</button>`).join('')}</div></div>`).join('')}`}
-  <button class="btn gold" data-act="bfbsave" style="margin-top:12px">Save</button></div>`,true)}
+  <button class="btn gold" data-act="bfbsave" style="margin-top:12px">${isY()?'Done':'Save'}</button></div>`,true)}
 function bFbSave(){const E=BFB;BFB=null;if(!E){closeModal();return}const b=bS(),msg=[];
   if(!isY())E.ids.forEach(id=>{const base=bBase(id),f=b.fb[base]||(b.fb[base]={e:0,h:0}),v=E.f[id];if(v==='e'){f.e++;f.h=0}else if(v==='h'){f.h++;f.e=0}else{f.e=0;f.h=0}
     if(f.e>=2){f.e=0;const up=BUP[id];if(up&&bOk(up)){b.lv[base]=up;msg.push(`<b>Level up:</b> ${esc(bNm(id))} \u2192 ${esc(bNm(up))}`)}else msg.push(`${esc(bNm(id))} is the top level. Go faster or add a slow lowering.`)}
