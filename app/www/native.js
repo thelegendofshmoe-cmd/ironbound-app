@@ -123,8 +123,54 @@
     if (App) App.addListener('resume', () => checkUpdate());
   }
 
+  // ---- Reminders (phone notifications) ----
+  // Uses @capacitor/local-notifications, which is only in apps built after it was added to package.json.
+  // Older installs still get this file through automatic updates, so everything here checks for the plugin first.
+  let LN = null, remBusy = Promise.resolve();
+  const ln = () => LN || (LN = C.isPluginAvailable && C.isPluginAvailable('LocalNotifications') ? plugin('LocalNotifications') : null);
+  const REM_CH = [
+    { id: 'workout', name: 'Workout reminders', description: 'A nudge on the days you train', importance: 3, vibration: true },
+    { id: 'water', name: 'Water reminders', description: 'A nudge to drink some water', importance: 3, vibration: true }
+  ];
+  async function remCheck() {
+    const st = { ok: false, exact: false };
+    try { st.ok = (await ln().checkPermissions()).display === 'granted'; } catch (e) {}
+    try { st.exact = (await ln().checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) {}
+    return st;
+  }
+  async function remChannels() { for (const c of REM_CH) { try { await ln().createChannel(c); } catch (e) {} } }
+  // Replaces every scheduled reminder with this list. Runs one at a time, so two quick changes can't mix.
+  // Never asks for permission: schedule() would, so it's only called once notifications are allowed.
+  function remSet(list) {
+    const run = async () => {
+      const p = await ln().getPending(), old = ((p && p.notifications) || []).map(n => ({ id: n.id }));
+      if (old.length) await ln().cancel({ notifications: old });
+      if (!list.length) return 0;
+      const st = await remCheck();
+      if (!st.ok) return 0;
+      await remChannels();
+      await ln().schedule({ notifications: list.map(n => ({
+        id: n.id, title: n.title, body: n.body, channelId: n.ch, extra: { k: n.ch }, isExactNotification: st.exact,
+        schedule: n.at ? { at: new Date(n.at), allowWhileIdle: true } : { on: { hour: n.h, minute: n.m, second: 0 }, allowWhileIdle: true }
+      })) });
+      return list.length;
+    };
+    const r = remBusy.then(run, run);
+    remBusy = r.catch(() => {});
+    return r;
+  }
+  const remind = {
+    available: () => !!ln(),
+    check: remCheck,
+    async request() { try { await ln().requestPermissions(); } catch (e) {} return remCheck(); },
+    async allowExact() { try { await ln().changeExactNotificationSetting(); } catch (e) {} return remCheck(); },
+    set: remSet,
+    async test() { await remChannels(); await ln().schedule({ notifications: [{ id: 6999, title: 'Ironbound reminders work', body: 'This is what a reminder looks like.', channelId: 'workout', isExactNotification: false }] }); },
+    onTap(fn) { try { ln().addListener('localNotificationActionPerformed', e => fn(((e && e.notification && e.notification.extra) || {}).k)); } catch (e) {} }
+  };
+
   window.IBNative = {
-    connect, steps,
+    connect, steps, remind,
     exit() { try { App && App.exitApp(); } catch (e) {} },
     openHealthSettings() { try { Health && Health.openHealthConnectSettings(); } catch (e) {} },
     async applyUpdate() { if (staged && Updater) { try { await Updater.set({ id: staged.id }); } catch (e) {} } },

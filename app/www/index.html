@@ -742,7 +742,7 @@ function switchHero(id){try{const raw=localStorage.getItem(HSLOT(id));if(!raw||!
   const P=profs();P.active=id;localStorage.setItem(PKEY,JSON.stringify(P));location.hash='#quest';location.reload()}catch(e){toast('Couldn\u2019t switch heroes.')}}
 function addHero(){if(!S?.hero)return;save();try{localStorage.setItem(HSLOT(S.pid),JSON.stringify(S))}catch(e){toast('Couldn\u2019t save your hero first, so no new hero was started.');return}
   NEWPID='p'+Date.now().toString(36);closeModal();startCreator('new')}
-function removeHero(id){if(id===S?.pid)return;const P=profs();P.list=P.list.filter(x=>x.id!==id);try{localStorage.removeItem(HSLOT(id));localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
+function removeHero(id){if(id===S?.pid)return;const P=profs();P.list=P.list.filter(x=>x.id!==id);try{localStorage.removeItem(HSLOT(id));localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}remSoon()}
 let S=null,dbDoc=null,saveT=null,writing=Promise.resolve();
 try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
 function migrate(){if(!S||!S.hero)return;const h=S.hero;
@@ -771,7 +771,7 @@ function mergeSaves(base,other){if(!base||!other||other===base||!sameHero(base,o
   if(!base.hid&&other.hid)base.hid=other.hid;return base}
 const incU=id=>U()==='kg'?EX[id].inc/2:EX[id].inc;
 function setSync(t){const el=$('#sync');if(el)el.textContent=t}
-function save(){S.saved=Date.now();if(!S.hid)S.hid=newHid();if(G_me&&!S.uid)S.uid=G_me;profSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushCloud,700);guildSoon()}
+function save(){S.saved=Date.now();if(!S.hid)S.hid=newHid();if(G_me&&!S.uid)S.uid=G_me;profSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushCloud,700);guildSoon();remSoon()}
 function pushCloud(){if(!S)return;if(acctOn()&&S.hero){const id=S.hid,body=cloudBody();GN.saveHero(id,body).then(()=>setSync('Saved to your account')).catch(()=>setSync('Saved on this phone only'));return}
   if(!dbDoc)return;const body={json:JSON.stringify(S),saved:S.saved};
   writing=writing.then(()=>dbDoc.set(body)).then(()=>setSync('Saved to your account')).catch(()=>setSync('Saved on this device only'))}
@@ -831,6 +831,72 @@ async function stepSync(quiet){if(!NATIVE||!S?.stepSync||stepBusy||!window.IBNat
     keep(render)}catch(e){if(!quiet)toast('Couldn’t read your steps. Check Health Connect permissions in Settings.')}finally{stepBusy=false}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(()=>stepSync(true),600)});
 addEventListener('ib-update',e=>{const v=esc(String(e.detail?.version||'')),n=esc(String(e.detail?.notes||''));const t=$('#toast');t.innerHTML=`<b>Update ${v} downloaded.</b> ${n?n+' ':''}It installs next time you leave the app. <button class="lnkbtn" data-act="ibapply">Restart now</button>`;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,9000)});
+
+/* ---------- reminders (Android app only): phone notifications for training days and water ----------
+   Settings live in S.remind and everything is off until someone turns it on, so old saves need no change. The phone sends these itself, with no server.
+   Workout reminders are set one by one for the next 4 weeks, so a day you already trained can be left out; water repeats daily.
+   They're worked out again whenever the save changes and whenever the app opens or closes, for every hero on this phone. */
+const REMN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],REMWD=[1,2,3,4,5,6,0],REMPL={2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],6:[1,2,3,4,5,6]};
+const REMEV=[[60,'Every hour'],[90,'Every 1\u00bd hours'],[120,'Every 2 hours'],[180,'Every 3 hours']],REMDAYS=28,REMYT=[420,1200];// young heroes: 7 AM to 8 PM only
+const hmMin=s=>{const m=/^(\d\d?):(\d\d)/.exec(String(s??''));return m&&+m[1]<24&&+m[2]<60?m[1]*60+ +m[2]:null},minHm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const minTx=n=>new Date(2026,0,1,Math.floor(n/60),n%60).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+function remGet(H){const y=!!H.hero.youth,r=H.remind||{},w=r.w||{},h=r.h||{},tm=(v,d)=>{const t=hmMin(v)??d;return y?Math.min(REMYT[1],Math.max(REMYT[0],t)):t};
+  let from=tm(h.from,y?900:540),to=tm(h.to,1140);if(y&&to<from)[from,to]=[to,from];
+  return{w:{on:!!w.on,days:Array.isArray(w.days)?[0,1,2,3,4,5,6].filter(d=>w.days.includes(d)):REMPL[H.hero.days]||[1,3,5],t:tm(w.t,y?960:1020)},h:{on:!!h.on,every:REMEV.some(e=>e[0]===h.every)?h.every:120,from,to}}}
+function remPut(k,o){const r=remGet(S);Object.assign(r[k],o);S.remind={w:{on:r.w.on,days:r.w.days,t:minHm(r.w.t)},h:{on:r.h.on,every:r.h.every,from:minHm(r.h.from),to:minHm(r.h.to)}};save()}
+function remSips(h){const span=(h.to-h.from+1440)%1440,out=[];for(let t=0;t<=span;t+=h.every)out.push((h.from+t)%1440);return out}
+/* trained already: a logged quest, a quest in progress today, or enough burst minutes for the day to count; in recovery mode, any active or rest day */
+function remDone(H,d){const bm=(Array.isArray(H.burstLog)?H.burstLog:[]).reduce((a,x)=>a+(x.d===d?x.m||0:0),0),t=(H.tavern||{})[d]||{};
+  return(H.logs||[]).some(l=>l.date===d)||(!!H.active?.start&&ymd(new Date(H.active.start))===d)||bm>=BMIN||
+    (!!H.recovery&&(bm>0||!!t.pt||!!t.rest||(H.side||[]).some(x=>x.d===d)||(H.walks||[]).reduce((a,x)=>a+(x.d===d?x.m||0:0),0)>=(H.stepSync?WALK.minSync:WALK.min)))}
+function remHeroes(){const out=[];profs().list.forEach(e=>{let H=null;if(e.id===S?.pid)H=S;else try{H=JSON.parse(localStorage.getItem(HSLOT(e.id))||'null')}catch(x){}if(H?.hero)out.push(H)});if(S?.hero&&!out.includes(S))out.unshift(S);return out}
+function remWords(H,i){const n=H.program?.length?H.program[(H.next||0)%H.program.length].name:'',q=QN[n]||n||'Your next quest';
+  if(H.hero.youth)return H.recovery?['Easy day today','A gentle side quest counts. Rest is fine too.']:['Adventure time!',`${q} is ready when you are.`];
+  if(H.recovery)return['A little movement today?','An easy side quest or PT session counts toward your week. If you need rest, log a rest day.'];
+  return i%2?['Your quest is waiting',`${q}. Short on time? Start with a quick burst.`]:['Time to train',`Next quest: ${q}.`]}
+function remPlan(now){const out=[],Hs=remHeroes(),nm=H=>Hs.length>1?String(H.hero.name||'Hero').slice(0,24)+': ':'';
+  Hs.slice(0,8).forEach((H,k)=>{const r=remGet(H),base=7000+k*100;let n=0;
+    if(r.w.on)for(let i=0;i<REMDAYS;i++){const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,Math.floor(r.w.t/60),r.w.t%60);if(!r.w.days.includes(at.getDay())||at<=now||(!i&&remDone(H,ymd(at))))continue;
+      const [t,b]=remWords(H,n);out.push({id:base+n++,ch:'workout',at:at.getTime(),title:nm(H)+t,body:b})}
+    if(r.h.on)remSips(r.h).forEach((m,i)=>out.push({id:base+50+i,ch:'water',h:Math.floor(m/60),m:m%60,title:nm(H)+'Water break',body:['Time for a drink of water.','Refill your flask, adventurer.','A few sips now will keep you going.'][i%3]}))});
+  return out}
+const remAPI=()=>NATIVE&&window.IBNative?.remind?.available()?IBNative.remind:null;
+let REM_T=null,REM_SIG='',REM_ST=null,REM_NO=false;
+function remSoon(){if(!remAPI())return;clearTimeout(REM_T);REM_T=setTimeout(remSync,1000)}
+async function remSync(){const A=remAPI();if(!A)return;clearTimeout(REM_T);try{const st=REM_ST=await A.check(),L=st.ok?remPlan(new Date()):[],sig=JSON.stringify([L,st.exact]);if(sig===REM_SIG)return;REM_SIG=sig;await A.set(L)}catch(e){REM_SIG=''}}
+const remDays=w=>w.days.length===7?'every day':w.days.length?REMWD.filter(d=>w.days.includes(d)).map(d=>REMN[d].slice(0,3)).join(', '):'no days picked';
+function remSum(){const r=remGet(S),a=[];if(r.w.on)a.push(`Workouts: ${remDays(r.w)} at ${minTx(r.w.t)}`);if(r.h.on)a.push(`Water: ${remSips(r.h).length} a day`);return a.join(' \u00b7 ')}
+function remLine(){if(!remAPI())return'';const r=remGet(S);return`<p class="small mute" style="margin:10px 0 0">${r.w.on?`${REM_ST&&!REM_ST.ok?'Reminders are blocked by your phone':`Reminder ${remDays(r.w)} at ${minTx(r.w.t)}`} \u00b7 <button class="lnkbtn" data-act="rem">Change</button>`:'<button class="lnkbtn" data-act="rem">Set a workout reminder</button>'}</p>`}
+function remCard(){return NATIVE?`<h3>Reminders</h3><p class="small mute" style="margin-top:0">${remAPI()?remSum()||'Phone notifications for workouts, and for water if you want them. Both are off.':'Phone notifications for workouts and water. These need the newer Ironbound app.'}</p><button class="ghost" data-act="rem">${remAPI()?'Set reminders':'How to get them'}</button>`:''}
+function remModal(){const top='<div id="remM"><div class="mh"><h2>Reminders</h2><button class="ghost" data-act="close">Close</button></div>';
+  if(!remAPI()){modal(`${top}<p>Reminders need the newer Ironbound app. Everything else keeps working on this one.</p><p class="small mute">Get the new app file from whoever shared Ironbound with you and install it over this one. <b>Don\u2019t uninstall Ironbound first</b>, or a hero saved only on this phone is lost.</p></div>`,true);return}
+  const r=remGet(S),w=r.w,h=r.h,y=isY(),ch=(on,act,v,l,al)=>`<button class="chipb ${on?'on':''}" data-act="${act}" data-v="${v}" aria-pressed="${!!on}"${al?` aria-label="${al}"`:''}>${l}</button>`,
+    sw=(on,act)=>`<div class="chips">${ch(on,act,1,'On')}${ch(!on,act,0,'Off')}</div>`,ti=(k,v,l)=>`<label class="f" style="flex:1;min-width:120px;margin-top:10px">${l}<input type="time" data-rem="${k}" value="${minHm(v)}"></label>`,
+    nx=w.on?remPlan(new Date()).find(x=>x.ch==='workout'):null,bad=REM_ST&&!REM_ST.ok&&(w.on||h.on||REM_NO),sips=remSips(h);
+  modal(`${top}<p class="small mute" style="margin:6px 0 0">Your phone sends these, even with Ironbound closed.${y?' Ask a grown-up before you turn them on.':''}</p>
+  ${bad?`<p class="warnline">Notifications are turned off for Ironbound, so nothing can arrive. To allow them, open your phone\u2019s Settings, then Apps, Ironbound, Notifications.</p>`:''}
+  <h3>Workout reminders</h3>${sw(w.on,'remw')}
+  ${w.on?`<p class="small" style="margin:12px 0 6px"><b>Which days?</b></p><div class="chips">${REMWD.map(d=>ch(w.days.includes(d),'remd',d,REMN[d].slice(0,3),REMN[d])).join('')}</div>${ti('w',w.t,'What time?')}
+  <p class="small mute" style="margin:10px 0 0">${!w.days.length?'Pick at least one day.':nx?`Next one: ${new Date(nx.at).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})} at ${minTx(w.t)}. `:''}You won\u2019t get one on a day you\u2019ve already trained. They pause if you don\u2019t open Ironbound for 4 weeks.</p>`:''}
+  <h3>Water reminders</h3>${sw(h.on,'remh')}
+  ${h.on?`<p class="small" style="margin:12px 0 6px"><b>How often?</b></p><div class="chips">${REMEV.map(([m,l])=>ch(h.every===m,'remev',m,l)).join('')}</div><div class="row" style="gap:10px;flex-wrap:wrap">${ti('from',h.from,'From')}${ti('to',h.to,'Until')}</div>
+  <p class="small mute" style="margin:10px 0 0">${sips.length} a day: ${sips.map(minTx).join(', ')}.</p>`:''}
+  ${y?`<p class="small mute" style="margin:10px 0 0">Young hero reminders stay between ${minTx(REMYT[0])} and ${minTx(REMYT[1])}.</p>`:''}
+  ${(w.on||h.on)&&REM_ST?.ok?`${REM_ST.exact?'':`<p class="small mute" style="margin:14px 0 0">To save battery, your phone may send these late, sometimes by up to an hour. <button class="lnkbtn" data-act="remexact">Allow exact times</button></p>`}
+  <div class="row" style="margin-top:14px"><button class="ghost" data-act="remtest">Send a test now</button></div>
+  <details class="more"><summary>Not getting them?</summary><p class="small mute">Some phones stop apps in the background. Open your phone\u2019s Settings, then Apps, Ironbound, Battery, and pick Unrestricted.</p></details>`:''}</div>`,true)}
+const remOpen=()=>!!document.getElementById('remM')&&!$('#modal').hidden;
+async function remTurn(k,on){if(on){const A=remAPI();if(!A)return;REM_ST=await A.request();REM_NO=!REM_ST.ok;if(REM_NO){if(remOpen())remModal();return}}
+  if(!S?.hero)return;remPut(k,{on});if(remOpen())remModal();keep(render)}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act^="rem"]');if(!b||!S?.hero)return;const act=b.dataset.act,v=Number(b.dataset.v),A=remAPI();
+  if(act==='rem'){REM_NO=false;remModal();if(A)A.check().then(st=>{REM_ST=st;if(remOpen())remModal()})}
+  if(act==='remw'||act==='remh')remTurn(act==='remw'?'w':'h',v===1);
+  if(act==='remd'){const D=remGet(S).w.days;remPut('w',{days:D.includes(v)?D.filter(d=>d!==v):D.concat(v)});remModal();keep(render)}
+  if(act==='remev'){remPut('h',{every:v});remModal()}
+  if(act==='remexact'&&A)A.allowExact().then(st=>{REM_ST=st;if(remOpen())remModal();remSync()});
+  if(act==='remtest'&&A)A.test().then(()=>toast('Test sent. Swipe down from the top of your screen to see it.')).catch(()=>toast('The test couldn\u2019t be sent. Check that notifications are allowed for Ironbound.'))});
+document.addEventListener('change',ev=>{const k=ev.target.dataset?.rem,t=hmMin(ev.target.value);if(!k||!S?.hero)return;if(t!=null)remPut(k==='w'?'w':'h',{[k==='w'?'t':k]:t});remModal();keep(render)});
+addEventListener('visibilitychange',()=>{remSync().then(()=>{if(document.visibilityState==='visible'&&remOpen())remModal()})});
 
 function streak(){const c=weekProg(),g=S.hero.days;const d=parseD(weekKey(today()));if((c[ymd(d)]||0)<g)d.setDate(d.getDate()-7);let n=0;while((c[ymd(d)]||0)>=g){n++;d.setDate(d.getDate()-7)}return n}
 function lastFor(id){for(let i=S.logs.length-1;i>=0;i--){const e=S.logs[i].ex.find(x=>x.id===id);if(e&&e.sets.length)return e}return null}
@@ -1084,7 +1150,7 @@ function vQuest(){
   ${S.planNote===1&&!home?`<p class="small" style="margin:6px 0 0"><b>Plan tuned:</b> new rep ranges for your goal${S.hero.goal==='lean'?', and each finisher now rotates between swings, bike, rower and carries':''}. Every exercise you chose stays. <button class="lnkbtn" data-act="plannote">Got it</button></p>`:''}
   <ul class="qlist">${d.slots.map(s=>{const g=sugg(s.id,s.lo,s.hi);return `<li><span>${esc(EX[s.id].n)} <button class="info" data-act="guide" data-id="${s.id}" aria-label="How to do ${esc(EX[s.id].n)}">i</button>${avoidHit(EXA[s.id]).length?` <span class="tg warn">uses ${avoidHit(EXA[s.id]).map(a=>AREAS[a].toLowerCase()).join(', ')}</span>`:''}${g.up?' <span class="pr">↑ heavier</span>':''}</span><span>${s.s} × ${s.lo}–${s.hi}${g.w!==''&&EX[s.id].inc?` @ ${g.w} ${U()}`:''}</span></li>`}).join('')}</ul>
   <div class="row"><button class="btn gold" data-act="start" data-d="${di}" data-home="${home?1:''}">Accept quest</button>
-  <select id="pickDay" aria-label="Choose a different quest">${S.program.map((p,i)=>`<option value="${i}" ${i===di?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div></section></div>`}
+  <select id="pickDay" aria-label="Choose a different quest">${S.program.map((p,i)=>`<option value="${i}" ${i===di?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>${remLine()}</section></div>`}
   function vFoot(){return `<p class="small mute">Rewards: every quest drops a chest (an iron one if you set a PR). Level-ups, your weekly goal and feats drop better chests. Weights carry over from last time; hit the top of the rep range on every set and the guild adds ${U()==='kg'?'2.5 kg':'5 lb'} next time. Fall below it twice and it drops 10% so you can build back up. Warm up first, and stop any lift that causes pain.</p>
   <details class="card lib-d"><summary><b>Exercise library</b> <span class="small mute">\u00b7 every move with a demo and form cues</span></summary>
   ${[['Legs','legs'],['Push','push'],['Pull','pull'],['Core & conditioning','core','cond']].map(([n,...ts])=>`<h3>${n}</h3><div class="lib">${Object.keys(EX).filter(k=>ts.includes(EX[k].t)&&GUIDE[k]?.p&&!GUIDE[k].noAnim&&k!=='hplank'&&(isY()?EX[k].bw:!EX[k].y)).map(k=>`<button data-act="guide" data-id="${k}"><svg viewBox="${vbOf(k)}" data-still="${k}" aria-hidden="true"></svg>${esc(EX[k].n)}</button>`).join('')}</div>`).join('')}</details>`}}
@@ -1685,6 +1751,7 @@ function settingsModal(){if(!TD)TD={goal:S.hero.goal,days:S.hero.days,exp:S.hero
   ${NATIVE?`<h3>Heroes on this phone</h3><p class="small mute" style="margin-top:0">Each hero keeps their own progress, gear and pet. Handy for sharing a phone with family.</p>
   <div class="heroes">${profs().list.map(e=>`<div class="hrow"><div><b>${esc(e.name||'Hero')}</b><span class="small mute">Level ${Number(e.lv)||1} ${CLS[e.cls]?.n||''}${e.youth?' \u00b7 young hero':''}</span></div>${e.id===S.pid?'<span class="tg up">Playing now</span>':`<span class="row" style="gap:6px"><button class="btn" data-act="switchhero" data-id="${esc(e.id)}">Switch</button><button class="lnkbtn" data-act="removehero" data-id="${esc(e.id)}">Remove</button></span>`}</div>`).join('')}</div>
   <button class="ghost" data-act="addhero" style="margin-top:8px">+ Add another hero</button>`:''}
+  ${remCard()}
   <h3>Light or dark</h3><div class="chips">${[['auto','Match device'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button class="chipb ${(S.mode||'auto')===v?'on':''}" data-act="mode" data-v="${v}">${l}</button>`).join('')}</div>
   <h3>Training goal</h3><p class="small mute" style="margin-top:0">Separate from your class, so a Ranger can train for anything. Updating rewrites your plan; history, XP and gear stay.</p>
   <div class="goals">${Object.entries(isY()?YGOALS:GOALS).map(([k,g])=>`<button class="goal ${TD.goal===k?'on':''}" data-act="tset" data-k="goal" data-v="${k}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
@@ -1934,12 +2001,12 @@ document.addEventListener('click',ev=>{if(ev.target.id==='modal'){if(SP||BP||(TM
   if(act==='restoreHero'){modal(`<div class="mh"><h2>Restore your hero</h2><button class="ghost" data-act="close">Close</button></div><p class="small mute" style="margin:6px 0 10px">In your other copy of Ironbound, open Settings and tap <b>Copy backup</b>. Then paste it here.</p><div id="io"><textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p></div>`);return}
   if(act==='showImport'){$('#io').innerHTML='<textarea id="impTxt" aria-label="Paste backup" placeholder="Paste a backup here"></textarea><button class="btn add" data-act="import">Restore</button><p class="small mute" id="ioMsg"></p>'}
   if(act==='import'){try{const o=JSON.parse($('#impTxt').value);if(!o.hero||!Array.isArray(o.logs))throw 0;const wasNew=!!NEWPID,keepPid=NEWPID||S?.pid;S=o;delete S.uid;S.pid=keepPid||S.pid;NEWPID=null;if(wasNew){migrate();creator=null;save();location.hash='#hero';location.reload();return}migrate();creator=null;save();closeModal();render();toast(`Welcome back, <b>${esc(S.hero.name)}</b>.`)}catch(e){$('#ioMsg').textContent='That doesn’t look like an Ironbound backup.'}}
-  if(act==='reset'){if(b.dataset.sure){if(acctOn()&&S?.hid)GN.removeHero(S.hid).catch(()=>{});guildLeave();const keepT={theme:S.theme,mode:S.mode};S=null;try{localStorage.removeItem(KEY)}catch(e){}if(dbDoc)writing=writing.then(()=>dbDoc.set({json:'',saved:Date.now()})).catch(()=>{});closeModal();creator=null;S=null;startCreator('new',true);render()}else{b.dataset.sure=1;b.textContent='Tap again: erase everything'}}
+  if(act==='reset'){if(b.dataset.sure){if(acctOn()&&S?.hid)GN.removeHero(S.hid).catch(()=>{});guildLeave();const keepT={theme:S.theme,mode:S.mode};S=null;try{localStorage.removeItem(KEY)}catch(e){}if(dbDoc)writing=writing.then(()=>dbDoc.set({json:'',saved:Date.now()})).catch(()=>{});closeModal();creator=null;S=null;remSoon();startCreator('new',true);render()}else{b.dataset.sure=1;b.textContent='Tap again: erase everything'}}
 });
 addEventListener('hashchange',route);
 document.addEventListener('toggle',e=>{if(D&&e.target.matches&&e.target.matches('details.look2d'))D.open2d=e.target.open},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
-if(S?.hero)profSync();route();guardBack();window.__ibReady=1;dispatchEvent(new Event('ib-ready'));if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild()}
+if(S?.hero)profSync();route();guardBack();window.__ibReady=1;dispatchEvent(new Event('ib-ready'));if(NATIVE){setTimeout(()=>stepSync(true),1500);nativeGuild();remSoon();remAPI()?.onTap(k=>{if(k==='workout'&&S?.hero&&!creator&&$('#modal').hidden)goTab('quest')})}
 
 /* ---------- cloud save ---------- */
 (async()=>{if(!window.claude?.use){setSync('Saved on this device');G_state='off';guildRefresh();return}

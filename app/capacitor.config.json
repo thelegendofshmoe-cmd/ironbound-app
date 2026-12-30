@@ -9,6 +9,10 @@
     "StatusBar": {
       "overlaysWebView": false
     },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ironbound",
+      "iconColor": "#7a2028"
+    },
     "CapacitorUpdater": {
       "autoUpdate": false
     },

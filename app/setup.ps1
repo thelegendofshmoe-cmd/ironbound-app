@@ -61,7 +61,7 @@ if (-not $cfg.url) {
 $res = 'android\app\src\main\res'
 Get-ChildItem icons -Directory | ForEach-Object {
   $dest = Join-Path $res $_.Name
-  if (Test-Path $dest) { Copy-Item (Join-Path $_.FullName '*.png') $dest -Force }
+  if (Test-Path $dest) { Copy-Item (Join-Path $_.FullName '*') $dest -Force }
 }
 # Use the PNG icons instead of the default adaptive (vector) icon.
 Remove-Item (Join-Path $res 'mipmap-anydpi-v26\ic_launcher*.xml') -ErrorAction SilentlyContinue

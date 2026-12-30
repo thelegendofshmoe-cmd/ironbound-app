@@ -33,6 +33,15 @@ Steps are collected each time you open the app, or when you tap **Collect steps*
 - A day with 7,000+ steps counts toward your weekly goal (up to 2 days a week).
 - Only steps from your phone's own counter or a fitness tracker count. Steps typed into other apps don't.
 
+## Reminders
+
+Settings → **Reminders**. Turn on workout reminders (pick the days and a time) or water reminders (how often, and between which hours). Both are off until you turn them on, and Android asks to allow notifications the first time.
+
+- The phone sends them itself, even with the app closed or after a restart. There's no server.
+- You don't get a workout reminder on a day you've already trained.
+- Workout reminders are set 4 weeks ahead each time you open the app, so they stop if you don't open it for 4 weeks.
+- They need an app built after reminders were added (`@capacitor/local-notifications` in `package.json`). Older installs still get game updates, and Settings says the newer app is needed.
+
 ## Updates
 
 Game updates install themselves. The app checks for a new version each time it opens, downloads it in the background, and switches to it the next time you leave the app. Everyone who has the app gets it, with no reinstalling. Saves aren't touched.
